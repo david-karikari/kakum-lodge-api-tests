@@ -6,7 +6,7 @@
 | **System under test** | Kakum Lodge Cabins API, base path `/api/v1` |
 | **API version** | 1.2.0: the release of this API, from `info.version` in its description |
 | **OpenAPI Specification version** | 3.1.0: the format the description is written in, from its `openapi` field |
-| **Plan status** | Revision 3, approved on 2026-12-23 |
+| **Plan status** | Revision 4, approved on 2026-12-23. Since revision 3, DEF-05, section 18.5 and the evidence notes were added |
 | **Date** | 2026-12-23 |
 
 ## 1. Project overview
@@ -419,8 +419,10 @@ non-empty text, but their wording is not checked, because it is not a documented
 
 ### 14.1 Confirmed defects
 
-These contradict the API's own documentation. The actual results were confirmed live. The expected `400` for DEF-01 and
-DEF-02 is **derived**: the API documents `400` for an invalid body and does not document `500`.
+These contradict the API's own documentation. The actual results were confirmed live. The expected `400` for DEF-01,
+DEF-02 and DEF-05 is **derived**: the API documents `400` for an invalid body and does not document `500`, and its schema
+declares the DEF-05 fields as integers. DEF-05 was first recorded as OBS-01; the repository owner classified it as a defect
+on 2026-12-23.
 
 | ID | Severity | Defect | Actual | Expected |
 |---|---|---|---|---|
@@ -428,12 +430,13 @@ DEF-02 is **derived**: the API documents `400` for an invalid body and does not 
 | DEF-02 | Medium | A date beyond the database's range, such as `+6000000-01-01` to `+6000000-01-02` | Booking returns 500, while availability quotes a price | 400; nothing created |
 | DEF-03 | Medium | The `Idempotency-Key` description says keys are kept in memory and lost on restart | Keys are stored in the database and shared between instances | Correct description |
 | DEF-04 | Medium | The history schema requires `before` and `after` to be both null and a booking | Every real history response fails validation | Schema allows null or a booking |
+| DEF-05 | Medium | A decimal in an integer field is silently cut to a whole number | `guests` 1.9 books 1 guest; `cabinId` 2.7 books cabin 2; cabin `sleeps` 1.9 becomes 1 | 400; nothing created |
 
 DEF-03 is a documentation defect. It is recorded here and has no automated test.
 
 **How known defects are tested**
 
-1. DEF-01, DEF-02 and DEF-04 each get a test that asserts the **correct** result. The test fails while the defect exists.
+1. DEF-01, DEF-02, DEF-04 and DEF-05 each get a test that asserts the **correct** result. The test fails while the defect exists.
 2. These tests carry the `known-defect` tag and are **not part of the required suite**. They have their own command and
    their own CI workflow.
 3. That workflow is allowed to be red. Its failure is shown as a failure and is never converted to a pass, a skip or a
@@ -446,12 +449,11 @@ DEF-03 is a documentation defect. It is recorded here and has no automated test.
 
 ### 14.2 Behaviour that needs a decision
 
-The API accepts input that its schema does not allow. It is not yet agreed whether these are defects. Until then they
+The API accepts input that its schema does not describe. It is not yet agreed whether these are defects. Until then they
 are recorded, not asserted.
 
 | ID | Behaviour |
 |---|---|
-| OBS-01 | Decimals are cut: `guests` 1.9 books 1 guest, and `cabinId` 2.7 books cabin 2 |
 | OBS-02 | `guests` is accepted as text; dates are accepted as a date-time, an array or a number |
 | OBS-03 | Unknown request fields are ignored |
 
@@ -479,7 +481,7 @@ are recorded, not asserted.
 | Smoke | CAB-01, CAB-02, CAB-05, BKG-01, BKG-05, BKG-07, IDM-01, CON-02 | **Yes** | First, to fail fast |
 | Regression | Every test except `concurrency`, `known-defect` and `short-ttl` | **Yes** | Every change |
 | Concurrency | IDM-11 and CON-11, one at a time | **Yes** | Every change, after regression |
-| Known defects | DEF-01, DEF-02 and DEF-04 | No; reported separately | Every change, in its own workflow |
+| Known defects | DEF-01, DEF-02, DEF-04 and DEF-05 | No; reported separately | Every change, in its own workflow |
 | Short key lifetime | IDM-12, against a second instance | No; P3 | On request |
 
 - **The regression suite is defined by exclusion.** A new test, or one with a missing tag, is included automatically and
@@ -546,7 +548,7 @@ The suite is accepted when all of these are true:
 | AC-07 | Three consecutive full runs give the same result, in random order, with test classes in parallel |
 | AC-08 | The suite passes against an empty database without seed data |
 | AC-09 | After a run, no cabins or active bookings created by the suite remain |
-| AC-10 | DEF-01, DEF-02 and DEF-04 have tests that assert the correct result, run outside the required suite, and are visibly red while the defects exist |
+| AC-10 | DEF-01, DEF-02, DEF-04 and DEF-05 have tests that assert the correct result, run outside the required suite, and are visibly red while the defects exist |
 | AC-11 | The suite has no dependency on the API's code, and the API project is unchanged |
 | AC-12 | One documented command runs the required suites, and the Allure report is generated |
 | AC-13 | A deliberately broken test in each required suite makes CI fail. The broken test is then removed |
@@ -587,7 +589,7 @@ The collection is for demonstration and exploration. It does not replace the aut
 |---|---|
 | DK-01 | One Compose file starts PostgreSQL 18, the API and the test suite, with pinned image versions |
 | DK-02 | The API runs from its unmodified jar. Only environment variables configure it, and the API commit or jar checksum is recorded |
-| DK-03 | The database is used only by this environment, starts empty on every run, and is not reachable from the host. The development database is never used |
+| DK-03 | The database is used only by this environment, starts empty on every run (also after an interrupted one), and is not reachable from the host. The development database is never used |
 | DK-04 | The tests start only after the database is ready and the API answers 200 on `/v3/api-docs` |
 | DK-05 | The tests reach the API only over HTTP, on the container network |
 | DK-06 | The command exits with 0 when all required tests pass |
@@ -600,16 +602,62 @@ The collection is for demonstration and exploration. It does not replace the aut
 **Planned commands**, run from the test repository:
 
 ```
+docker compose down --volumes
 docker compose run --build --rm tests
 docker compose down --volumes
 ```
 
-The first command starts the database and the API, runs the required suites and returns the test container's exit code. The
-second removes the environment. They stay separate so that cleanup cannot replace the test result. In PowerShell the
-exit code is `$LASTEXITCODE`; in Bash it is `$?`.
+1. The first command removes anything left by an interrupted run. Without it, a second run could reuse the old database
+   and would not start empty.
+2. The second starts the database and the API, runs the required suites and returns the test container's exit code. Read the
+   result here: `$LASTEXITCODE` in PowerShell, `$?` in Bash.
+3. The third removes the environment. It is a separate command, so it cannot replace a result that was already read.
 
 The installed Docker Compose (5.7.0) offers these options, but the environment does not exist yet, so its behaviour is
 **unverified** until DK-06 to DK-08 pass.
+
+### 18.5 Criteria by capability
+
+Each capability is accepted when its criterion holds and all the listed scenarios pass.
+
+| Capability | Measurable criterion | Scenarios |
+|---|---|---|
+| **Cabins** | | |
+| List | 200; contains every cabin the test created, in ascending ID order | CAB-01 |
+| Retrieve | 200; every field equals the created value | CAB-02 |
+| Unknown ID | 404 for GET, PUT and DELETE | CAB-03, CAB-09, CAB-13 |
+| Create | 201; `Location` returns the new cabin | CAB-05 |
+| Update | 200; a later GET returns the new values | CAB-08 |
+| Delete | 204; a later GET returns 404. With an active booking: 409, and nothing is removed | CAB-12, CAB-14 |
+| Invalid requests | 400 naming the invalid field, or 409 for a capacity below a booked party; stored data unchanged | CAB-04, CAB-06, CAB-07, CAB-10, CAB-11 |
+| Availability search | Lists exactly those of the test's cabins that are free and large enough, with the correct price | AVL-01 to AVL-05 |
+| **Bookings** | | |
+| List | 200; contains the booking the test created | BKG-01 |
+| Filter by cabin | 200; only that cabin's bookings; empty when there are none | BKG-02 to BKG-04 |
+| Retrieve | 200; every field equals the created value | BKG-05 |
+| Create | 201; `Location` returns the booking; `totalPrice` = nights × rate | BKG-07, BKG-12 |
+| Update | 200; price kept or recalculated as documented; a moved booking appears only under its new cabin | BKG-14 to BKG-16 |
+| Cancel | 204; a later GET returns 404; its dates can be booked again | BKG-19, BKG-21 |
+| History | Every change is listed in order, with correct before and after values and a masked phone number | HIS-01 to HIS-03 |
+| Invalid and missing resources | 400 or 404 as documented; nothing created or changed | BKG-06, BKG-08 to BKG-11, BKG-13, BKG-17, BKG-18, BKG-20, HIS-04 |
+| **Retry safety** | | |
+| Exact retry | Marked as a replay; same body and `Location`; exactly one booking | IDM-01 |
+| Same key, different body | 409; the original is the only booking | IDM-02 |
+| Different key, or no key | 409 from the overlap rule; exactly one booking | IDM-03, IDM-04 |
+| Failed, then corrected | 400, then 201 with the same key; exactly one booking | IDM-05 |
+| Concurrent retries | Exactly one booking in each of 20 rounds of 12 requests | IDM-11 |
+| Key rules and replay details | As described for each scenario | IDM-06 to IDM-10, IDM-12 |
+| **Conflict prevention** | | |
+| Identical, partial, enclosing and inside | 409; the original is the only booking, with every field unchanged | CON-01 to CON-04 |
+| Back-to-back | 201 on both sides; both bookings stored | CON-05, CON-06 |
+| Different cabin, same dates | 201; one booking in each cabin | CON-07 |
+| Invalid date ranges | 400; nothing created | CON-08 |
+| Update into a conflict | 409; both bookings unchanged | CON-09 |
+| Update over its own dates | 200 | CON-10 |
+| Concurrent overlaps | Exactly one booking in each of 20 rounds of 12 requests | CON-11 |
+| **Contract and protocol** | Statuses, headers, required fields, types and error structure as in section 13 | CTR-01 to CTR-05, PRT-01 to PRT-04 |
+
+IDM-12 has priority P3 and runs on request, so it does not block acceptance.
 
 ## 19. Git repository arrangement
 
@@ -658,10 +706,13 @@ and gave the expected result. Section 21 lists the evidence for each.
 | CTR-01 to CTR-05 | 5 | Live; field lists from the OpenAPI description |
 | BKG-03, IDM-06, IDM-08 (‡) | 3 | **Live only.** The documentation does not promise the exact result. If one changes, review it before calling it a defect |
 
-**Established in Phase 0 or later.** The Phase 0 report stated a live result for 23 of these IDs. The other 53 were first
-confirmed live while this plan was prepared. Section 21 marks each one.
+**Repeated.** The whole set was run a second time later the same day, on new empty databases, with the same results.
 
-The actual results of DEF-01, DEF-02 and DEF-04 were also confirmed live, and DEF-03 by comparing the description with
+**Established in Phase 0 or later.** Here, "Phase 0" means the assessment made for this testing project. It is not
+`docs/EXISTING_SYSTEM_ASSESSMENT.md` in the API project, which describes an earlier version of the API. The Phase 0
+report stated a live result for 23 of these IDs. The other 53 were first confirmed live while this plan was prepared. Section 21 marks each one.
+
+The actual results of DEF-01, DEF-02, DEF-04 and DEF-05 were also confirmed live, and DEF-03 by comparing the description with
 the API's behaviour.
 
 ### 20.2 Unverified
@@ -670,7 +721,7 @@ the API's behaviour.
 |---|---|---|
 | `409` after a lost database lock race | Cannot be triggered reliably over HTTP | Not tested |
 | `500` uses the `ApiError` structure for every internal error | Seen only for DEF-01 and DEF-02 | Not asserted |
-| The `400` expected for DEF-01 and DEF-02 | Derived from the documentation; the API returns 500 today | Confirm with the API owner |
+| The `400` expected for DEF-01, DEF-02 and DEF-05 | Derived from the documentation; today the API returns 500 for the first two and 201 for DEF-05 | Confirm with the API owner |
 | Docker environment and its commands | Not built; Docker's engine was not running when checked | DK-01 to DK-11 |
 | Postman collection | Not created yet | PM-01 to PM-11 |
 | Field types in history events | The live check covered field presence and nulls. The published schema cannot confirm the types (DEF-04) | CTR-05 checks them explicitly |
@@ -682,7 +733,6 @@ the API's behaviour.
 
 | Item | Question | Recommendation |
 |---|---|---|
-| OBS-01 | Is cutting decimals (1.9 guests becomes 1) a defect? | Yes; it changes the request silently |
 | OBS-02 | Is accepting other JSON types a defect? | No; record as leniency |
 | OBS-03 | Is ignoring unknown fields a defect? | No; common API behaviour |
 | API in CI | Prebuilt jar, or read access to the API repository? | Decide in the CI phase |
@@ -799,6 +849,7 @@ For IDM-01 and CON-09, the history check is new; the rest was established in Pha
 | DEF-02 | POST /bookings +6000000-01-01→+6000000-01-02 → **500**; GET /cabins/available for the same dates → **200** with prices |
 | DEF-03 | A key saved by one API instance was replayed by another instance started later, although the description says keys are kept in memory |
 | DEF-04 | Real CREATED, UPDATED and CANCELLED events checked against the published schema → all invalid |
+| DEF-05 | POST /bookings with `guests` 1.9 → **201** with `guests` 1; POST /bookings with `cabinId` 2.7 → **201** in cabin 2; POST /cabins with `sleeps` 1.9 → **201** with `sleeps` 1 |
 
 **Supporting facts used by the strategy**
 
