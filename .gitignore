@@ -1,0 +1,20 @@
+# Build output and reports
+target/
+.allure/
+allure-results/
+allure-report/
+
+# Local settings and credentials
+.env
+.env.*
+*.local.properties
+
+# IDE and operating system files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+desktop.ini
+.DS_Store
