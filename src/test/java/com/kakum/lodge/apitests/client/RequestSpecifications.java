@@ -3,8 +3,10 @@ package com.kakum.lodge.apitests.client;
 import com.kakum.lodge.apitests.config.ApiTestConfig;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.HttpClientConfig;
+import io.restassured.config.JsonConfig;
 import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
+import io.restassured.path.json.config.JsonPathConfig.NumberReturnType;
 import io.restassured.specification.RequestSpecification;
 
 /** The one place where REST Assured is set up for the API under test. */
@@ -18,9 +20,11 @@ public final class RequestSpecifications {
         HttpClientConfig timeouts = HttpClientConfig.httpClientConfig()
                 .setParam("http.connection.timeout", Math.toIntExact(config.connectTimeout().toMillis()))
                 .setParam("http.socket.timeout", Math.toIntExact(config.responseTimeout().toMillis()));
+        // Prices must never be read as floating-point values.
+        JsonConfig exactDecimals = JsonConfig.jsonConfig().numberReturnType(NumberReturnType.BIG_DECIMAL);
         return new RequestSpecBuilder()
                 .setBaseUri(config.baseUrl())
-                .setConfig(RestAssuredConfig.config().httpClient(timeouts))
+                .setConfig(RestAssuredConfig.config().httpClient(timeouts).jsonConfig(exactDecimals))
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON)
                 .build();

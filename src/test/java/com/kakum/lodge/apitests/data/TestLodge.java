@@ -1,0 +1,131 @@
+package com.kakum.lodge.apitests.data;
+
+import static io.restassured.RestAssured.given;
+
+import com.kakum.lodge.apitests.client.BookingClient;
+import com.kakum.lodge.apitests.client.CabinClient;
+import com.kakum.lodge.apitests.client.RequestSpecifications;
+import com.kakum.lodge.apitests.config.ApiTestConfig;
+import com.kakum.lodge.apitests.model.BookingRequest;
+import com.kakum.lodge.apitests.model.CabinRequest;
+import io.restassured.filter.Filter;
+import io.restassured.filter.FilterContext;
+import io.restassured.response.Response;
+import io.restassured.specification.FilterableRequestSpecification;
+import io.restassured.specification.FilterableResponseSpecification;
+import io.restassured.specification.RequestSpecification;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import org.junit.jupiter.api.extension.AfterEachCallback;
+import org.junit.jupiter.api.extension.BeforeEachCallback;
+import org.junit.jupiter.api.extension.ExtensionContext;
+
+/**
+ * One test's access to the API. Everything the test creates is recorded and deleted afterwards, also when the test
+ * fails.
+ *
+ * <p>Use it as a non-static {@code @RegisterExtension} field, so that every test gets its own.
+ */
+public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
+
+    private static final String READINESS_PATH = "/v3/api-docs";
+
+    private final ApiTestConfig config = ApiTestConfig.load();
+    private final RequestSpecification plain = RequestSpecifications.json(config);
+    private final Deque<String> created = new ConcurrentLinkedDeque<>();
+    private final CabinClient cabins;
+    private final BookingClient bookings;
+
+    public TestLodge() {
+        Filter recorder = this::recordCreated;
+        RequestSpecification recorded = given().spec(plain).filter(recorder);
+        cabins = new CabinClient(recorded);
+        bookings = new BookingClient(recorded);
+    }
+
+    public CabinClient cabins() {
+        return cabins;
+    }
+
+    public BookingClient bookings() {
+        return bookings;
+    }
+
+    /** Creates a cabin that the test needs, and returns its ID. */
+    public long existingCabin(CabinRequest request) {
+        return createdId(cabins.create(request));
+    }
+
+    /** Creates a booking that the test needs, and returns its ID. */
+    public long existingBooking(BookingRequest request) {
+        return createdId(bookings.create(request));
+    }
+
+    /** An ID that certainly belongs to no cabin: one that was just created and deleted. */
+    public long unknownCabinId() {
+        long id = existingCabin(TestRequests.cabin());
+        cabins.delete(id).then().statusCode(204);
+        return id;
+    }
+
+    @Override
+    public void beforeEach(ExtensionContext context) {
+        String problem = context.getRoot().getStore(ExtensionContext.Namespace.create(TestLodge.class))
+                .getOrComputeIfAbsent(READINESS_PATH, path -> readinessProblem(), String.class);
+        if (!problem.isEmpty()) {
+            throw new IllegalStateException(problem);
+        }
+    }
+
+    /** Deletes newest first, so bookings go before their cabin. JUnit keeps the test's own failure as the main one. */
+    @Override
+    public void afterEach(ExtensionContext context) {
+        List<String> problems = new ArrayList<>();
+        while (!created.isEmpty()) {
+            String url = created.pop();
+            try {
+                int status = given().spec(plain).delete(url).statusCode();
+                // 404: the test already deleted it.
+                if (status != 204 && status != 404) {
+                    problems.add(url + " returned " + status);
+                }
+            } catch (Exception e) {
+                problems.add(url + " failed: " + e);
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("Cleanup failed: " + String.join("; ", problems));
+        }
+    }
+
+    private Response recordCreated(FilterableRequestSpecification request, FilterableResponseSpecification expected,
+                                   FilterContext context) {
+        Response response = context.next(request, expected);
+        if (response.statusCode() == 201) {
+            created.push(request.getURI() + "/" + response.path("id"));
+        }
+        return response;
+    }
+
+    private static long createdId(Response response) {
+        return response.then().statusCode(201).extract().<Number>path("id").longValue();
+    }
+
+    private String readinessProblem() {
+        String found;
+        try {
+            int status = given().spec(plain).get(READINESS_PATH).statusCode();
+            if (status == 200) {
+                return "";
+            }
+            found = "status " + status;
+        } catch (Exception e) {
+            // REST Assured throws undeclared checked exceptions, such as ConnectException.
+            found = e.toString();
+        }
+        return "The API is not ready at " + config.baseUrl() + READINESS_PATH + " (" + found
+                + "). Start it, or set API_BASE_URL; see README.md.";
+    }
+}

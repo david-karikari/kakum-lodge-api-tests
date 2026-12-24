@@ -18,6 +18,9 @@
         <rest-assured.version>6.0.1</rest-assured.version>
         <assertj.version>3.27.7</assertj.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
+
+        <!-- Known API defects fail by design, so they run on their own: -Pknown-defects -->
+        <excludedGroups>known-defect</excludedGroups>
     </properties>
 
     <dependencyManagement>
@@ -105,4 +108,14 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>known-defects</id>
+            <properties>
+                <groups>known-defect</groups>
+                <excludedGroups/>
+            </properties>
+        </profile>
+    </profiles>
 </project>
