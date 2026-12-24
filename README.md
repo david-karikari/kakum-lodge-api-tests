@@ -32,7 +32,23 @@ the settings.
 - The concurrency tests never run at the same time as other tests. By default they send 12 requests at once, in 20 rounds.
   Change this with `-Dconcurrency.requests` and `-Dconcurrency.rounds`.
 - A run that finds no tests fails, so that it cannot look like a pass.
-- Tests run in parallel and in random order. Each one creates its own data and deletes it afterwards.
+- A test that takes longer than 2 minutes fails. A run that takes longer than 15 minutes is stopped and fails; change this
+  with `-Dsurefire.timeout=<seconds>`. A stopped run cannot clean up, so give the next one an empty database.
+
+### Independence and random order
+
+Each test creates its own data and deletes only that. A failed cleanup fails the test and names what may be left.
+
+Four test classes run at a time; the tests within a class run one after another. The order of classes and tests is random,
+so that a hidden dependency shows up. Every run prints its seed, which is also saved in the reports. To repeat an order:
+
+```
+./mvnw test "-Djunit.jupiter.execution.order.random.seed=<seed>"
+```
+
+The seed fixes the order, but not the timing between classes that run at the same time. Add
+`"-Djunit.jupiter.execution.parallel.enabled=false"` to run one class at a time in exactly the same order. If a failure then
+disappears, look for tests that disturb each other.
 
 ## Configuration
 
@@ -55,7 +71,7 @@ API's own default, 8080, is normally used for development. Do not commit credent
 | Path | Purpose |
 |---|---|
 | `pom.xml` | Dependencies and plugins, all with fixed versions |
-| `src/test/java/.../config` | Reads and checks the settings |
+| `src/test/java/.../config` | Reads and checks the settings, and chooses the random order |
 | `src/test/java/.../client` | REST Assured setup, API clients and shared response checks |
 | `src/test/java/.../contract` | Checks responses against the OpenAPI schemas that the running API publishes |
 | `src/test/java/.../model` | Request bodies |

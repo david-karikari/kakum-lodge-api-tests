@@ -21,6 +21,7 @@ import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
 import io.restassured.response.Response;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -174,14 +175,15 @@ class RetrySafetyTest {
         BookingRequest request = TestRequests.booking(lodge.existingCabin(cabin));
         Response original = lodge.bookings().create(request, key);
         long id = createdId(original);
-        String reordered = """
+        // Locale.ROOT: some languages have their own digits, which JSON does not allow
+        String reordered = String.format(Locale.ROOT, """
                 {
                   "phone" : "%s",  "guestName" : "%s",
                   "guests" : %d,
                   "checkOut" : "%s",  "checkIn" : "%s",
                   "cabinId" : %d
                 }
-                """.formatted(request.phone(), request.guestName(), request.guests(), request.checkOut(),
+                """, request.phone(), request.guestName(), request.guests(), request.checkOut(),
                 request.checkIn(), request.cabinId());
 
         // When

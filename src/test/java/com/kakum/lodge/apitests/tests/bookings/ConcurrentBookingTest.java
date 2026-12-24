@@ -39,17 +39,16 @@ import org.junit.jupiter.params.provider.MethodSource;
 @DisplayName("Simultaneous POST /bookings")
 class ConcurrentBookingTest {
 
-    /** Fewer than two requests would not be simultaneous. */
-    private static final int REQUESTS = setting("concurrency.requests", 12, 2);
-    private static final int ROUNDS = setting("concurrency.rounds", 20, 1);
-
     @RegisterExtension
     final TestLodge lodge = new TestLodge();
 
     private final CabinRequest cabin = TestRequests.cabin();
 
+    /** Fewer than two would not be simultaneous. */
+    private final int requestCount = setting("concurrency.requests", 12, 2);
+
     static IntStream rounds() {
-        return IntStream.rangeClosed(1, ROUNDS);
+        return IntStream.rangeClosed(1, setting("concurrency.rounds", 20, 1));
     }
 
     @ParameterizedTest(name = "round {0}")
@@ -63,7 +62,7 @@ class ConcurrentBookingTest {
         Callable<Response> attempt = () -> lodge.bookings().create(request, key);
 
         // When
-        List<Response> responses = sendTogether(Collections.nCopies(REQUESTS, attempt));
+        List<Response> responses = sendTogether(Collections.nCopies(requestCount, attempt));
 
         // Then
         assertThat(responses).allSatisfy(response -> response.then().spec(json(201)));
@@ -87,7 +86,7 @@ class ConcurrentBookingTest {
     void acceptsOneOfManyOverlappingRequests(int round) throws Exception {
         // Given: stays that start on different days and share the last nights
         long cabinId = lodge.existingCabin(cabin);
-        List<BookingRequest> requests = IntStream.range(0, REQUESTS)
+        List<BookingRequest> requests = IntStream.range(0, requestCount)
                 .mapToObj(i -> TestRequests.booking(cabinId).withDates("2030-06-1" + i % 3, CHECK_OUT))
                 .toList();
         List<Callable<Response>> attempts = requests.stream()
@@ -110,10 +109,12 @@ class ConcurrentBookingTest {
     }
 
     private static int setting(String name, int defaultValue, int minimum) {
-        int value = Integer.getInteger(name, defaultValue);
-        if (value < minimum) {
-            throw new IllegalArgumentException(name + " must be at least " + minimum + ", but was " + value);
+        String text = System.getProperty(name, String.valueOf(defaultValue)).strip();
+        // Integer.getInteger would silently use the default for text that is not a number.
+        if (!text.matches("\\d{1,6}") || Integer.parseInt(text) < minimum) {
+            throw new IllegalArgumentException(
+                    name + " must be a whole number of at least " + minimum + ", but was '" + text + "'");
         }
-        return value;
+        return Integer.parseInt(text);
     }
 }
