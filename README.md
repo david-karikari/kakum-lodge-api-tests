@@ -3,7 +3,7 @@
 Black-box tests for the Kakum Lodge booking API. The suite talks to a running API over HTTP and does not use any of
 the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 
-**Status:** the cabin, booking and booking history tests are in place. Retry-safety and conflict tests follow.
+**Status:** the cabin, booking, retry-safety, conflict and concurrency tests are in place. Contract validation follows.
 
 ## Requirements
 
@@ -21,11 +21,16 @@ the settings.
 | Compile without running tests | `.\mvnw.cmd test-compile` | `./mvnw test-compile` |
 | **Run the required tests** | `.\mvnw.cmd test` | `./mvnw test` |
 | Run one class | `.\mvnw.cmd test "-Dtest=GetCabinTest"` | `./mvnw test -Dtest=GetCabinTest` |
-| Run one group, such as `cabins`, `bookings` or `history` | `.\mvnw.cmd test "-Dgroups=bookings"` | `./mvnw test -Dgroups=bookings` |
+| Run one group, such as `bookings`, `idempotency`, `conflict` or `concurrency` | `.\mvnw.cmd test "-Dgroups=bookings"` | `./mvnw test -Dgroups=bookings` |
 | Run the known-defect tests | `.\mvnw.cmd test -Pknown-defects` | `./mvnw test -Pknown-defects` |
+| Run the expired-key test | `.\mvnw.cmd test -Pshort-ttl` | `./mvnw test -Pshort-ttl` |
 
 - **The known-defect tests fail on purpose.** They assert the correct result for defects that the API still has (TESTPLAN.md
   section 14), so they are kept out of the required run. When one passes, its defect is fixed.
+- **The expired-key test (IDM-12) needs its own API instance**, started with `LODGE_IDEMPOTENCY_TTL=PT3S`, so it is not part
+  of the required run either.
+- The concurrency tests never run at the same time as other tests. By default they send 12 requests at once, in 20 rounds.
+  Change this with `-Dconcurrency.requests` and `-Dconcurrency.rounds`.
 - A run that finds no tests fails, so that it cannot look like a pass.
 - Tests run in parallel and in random order. Each one creates its own data and deletes it afterwards.
 
