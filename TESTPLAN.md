@@ -226,7 +226,7 @@ constants need to change. IDM-12 waits for a key to expire; that depends on elap
 
 **Cleanup.** Each test registers what it creates. After the test, passed or failed, its bookings are cancelled and then
 its cabins are deleted. A cabin can be deleted once its bookings are cancelled. A cleanup failure is reported but does
-not hide the test's own result.
+not hide the test's own result. If the response to a booking was lost, cleanup finds the booking through the test's cabin.
 
 **What cleanup cannot remove.** Booking history and idempotency keys have no delete endpoint. They are harmless to other
 tests, and are removed by starting each full run with an empty database.
@@ -234,6 +234,8 @@ tests, and are removed by starting each full run with an empty database.
 **Parallel execution.** Because every test owns its cabin, test classes can run in parallel. Tests that list all cabins or
 bookings check that their own records are present; they never assert a total count. Concurrency tests run separately so that
 their timing is not disturbed.
+
+**Random order.** Classes and tests run in random order. Every run prints its seed, and the same seed gives the same order.
 
 ## 10. Test scenarios and expected results
 
