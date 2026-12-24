@@ -29,7 +29,7 @@ public record ApiTestConfig(URI baseUrl, Duration connectTimeout, Duration respo
     public static ApiTestConfig load() {
         Properties defaults = readDefaults();
         return new ApiTestConfig(
-                httpUrl(BASE_URL, setting(BASE_URL, defaults)),
+                httpUrl(setting(BASE_URL, defaults)),
                 positiveMillis(CONNECT_TIMEOUT, setting(CONNECT_TIMEOUT, defaults)),
                 positiveMillis(RESPONSE_TIMEOUT, setting(RESPONSE_TIMEOUT, defaults)));
     }
@@ -50,16 +50,16 @@ public record ApiTestConfig(URI baseUrl, Duration connectTimeout, Duration respo
         return value != null && !value.isBlank();
     }
 
-    private static URI httpUrl(String name, String value) {
+    private static URI httpUrl(String value) {
         URI url;
         try {
             url = URI.create(value);
         } catch (IllegalArgumentException e) {
-            throw invalid(name, value, "an http or https address", e);
+            throw invalid(ApiTestConfig.BASE_URL, value, "an http or https address", e);
         }
         boolean http = "http".equalsIgnoreCase(url.getScheme()) || "https".equalsIgnoreCase(url.getScheme());
         if (!http || url.getHost() == null) {
-            throw invalid(name, value, "an http or https address", null);
+            throw invalid(ApiTestConfig.BASE_URL, value, "an http or https address", null);
         }
         return url;
     }
