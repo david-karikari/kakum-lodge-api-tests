@@ -10,10 +10,43 @@ the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 - JDK 21, with `JAVA_HOME` pointing to it. Maven uses `JAVA_HOME`, not the `java` on `PATH`.
 - Network access for the first build. The wrapper downloads Maven 3.10.1; no installed Maven is needed.
 
+## Start the API
+
+The tests need a running API with a dedicated, empty database. The API is not part of this project: build its jar in the API
+project with `.\mvnw.cmd package -DskipTests`, or `./mvnw package -DskipTests` in Bash; it is then in `target`. To let
+Docker start everything instead, see [Docker](#docker).
+
+**1. Start an empty database.** This needs Docker. The database listens only on your computer, needs no password, and is
+deleted when the container stops:
+
+```
+docker run -d --rm --name kakum-lodge-test-db -p 127.0.0.1:15432:5432 -e POSTGRES_USER=api_tests -e POSTGRES_DB=api_tests -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18.7-alpine3.24
+```
+
+**2. Start the API** with these settings, from this folder rather than the API project's folder, so that the API's local
+development settings are not read. The API is ready when it logs `Started LodgeApiApplication`.
+
+| PowerShell | Bash |
+|---|---|
+| `$env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:15432/api_tests"` | `export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:15432/api_tests` |
+| `$env:SPRING_DATASOURCE_USERNAME = "api_tests"` | `export SPRING_DATASOURCE_USERNAME=api_tests` |
+| `$env:SERVER_PORT = "18080"` | `export SERVER_PORT=18080` |
+| `$env:LODGE_SEED_MODE = "none"` | `export LODGE_SEED_MODE=none` |
+| `& "$env:JAVA_HOME\bin\java" -jar C:/path/to/cabins-api-1.0.0.jar` | `"$JAVA_HOME/bin/java" -jar /path/to/cabins-api-1.0.0.jar` |
+
+| Setting | Why |
+|---|---|
+| `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` | The dedicated database. Without them, the API uses its development database |
+| `SERVER_PORT=18080` | The suite's default address. The API's own default, 8080, is normally a development instance |
+| `LODGE_SEED_MODE=none` | No demo data |
+| `LODGE_IDEMPOTENCY_TTL=PT3S` | Only for the expired-key test (`-Pshort-ttl`), on its own API instance |
+
+**3. Stop** the API with Ctrl+C, then the database with `docker stop kakum-lodge-test-db`. Start a new database before every
+full run, so that it starts empty. If the API runs at another address, see [Configuration](#configuration).
+
 ## Run
 
-Start the API first, on port 18080, with a dedicated, empty database and `LODGE_SEED_MODE=none`. TESTPLAN.md section 6 lists
-the settings.
+Start the API first, as described above. TESTPLAN.md section 6 lists the settings.
 
 | Task | PowerShell | Bash |
 |---|---|---|
@@ -79,6 +112,27 @@ and the report command, for example `.\mvnw.cmd allure:serve -Pshort-ttl`.
 |---|---|
 | "Allure report was skipped because there is no results directories found" | Run the tests first, with the same profile |
 | The generator cannot be downloaded | Check the network or proxy, delete `.allure` and try again |
+
+## Postman
+
+The folder `postman/` holds a collection for manual exploration and demonstration. It does not replace the automated tests.
+[postman/README.md](postman/README.md) describes every folder and variable.
+
+1. Start the API as described under [Start the API](#start-the-api).
+2. In Postman, select **Import** and choose both files in `postman/`: `kakum-lodge.postman_collection.json` and
+   `kakum-lodge-local.postman_environment.json`.
+3. Select the environment **Kakum Lodge — Local** at the top right. If the API does not run at `http://localhost:18080`,
+   change `baseUrl` there, without `/api/v1`.
+4. Run each folder from top to bottom, or the whole collection with the folder menu's **Run**. Each folder creates its own
+   data and deletes it at the end.
+
+To run the collection from the command line instead, with Newman in Docker and an API on your computer:
+
+| PowerShell | Bash |
+|---|---|
+| `docker run --rm -v "${PWD}/postman:/etc/newman:ro" postman/newman:6-alpine run kakum-lodge.postman_collection.json -e kakum-lodge-local.postman_environment.json --env-var baseUrl=http://host.docker.internal:18080` | `docker run --rm --add-host host.docker.internal:host-gateway -v "$PWD/postman:/etc/newman:ro" postman/newman:6-alpine run kakum-lodge.postman_collection.json -e kakum-lodge-local.postman_environment.json --env-var baseUrl=http://host.docker.internal:18080` |
+
+The exit code is 0 only if every assertion passed.
 
 ## Docker
 
@@ -215,6 +269,7 @@ API's own default, 8080, is normally used for development. Do not commit credent
 | Path | Purpose |
 |---|---|
 | `pom.xml` | Dependencies and plugins, all with fixed versions |
+| `postman/` | Postman collection and environment, see [postman/README.md](postman/README.md) |
 | `Dockerfile`, `compose.yaml`, `docker/` | The test image and the isolated environment |
 | `.github/workflows` | The GitHub Actions workflows |
 | `src/test/java/.../config` | Reads and checks the settings, and chooses the random order |
@@ -231,5 +286,5 @@ All code is under `src/test`, because the project ships no application.
 ## API version
 
 The test plan's results were recorded against API version 1.2.0, local commit `6cfc0ab` of the API project.
-GitHub Actions tests the `main` branch of the public repository `david-karikari/kakum-lodge`. On 2026-12-24 it had the same
-source code.
+GitHub Actions tests the `main` branch of the public repository `david-karikari/kakum-lodge`. Since commit `9e5fb42`, that
+branch contains the fixes of the defects in TESTPLAN.md section 14.1. The required tests need this commit or a later one.
