@@ -3,7 +3,7 @@
 Black-box tests for the Kakum Lodge booking API. The suite talks to a running API over HTTP and does not use any of
 the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 
-**Status:** the cabin, booking, retry-safety, conflict and concurrency tests are in place. Contract validation follows.
+**Status:** all scenarios in the test plan are automated. Reporting, Docker and CI follow.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ the settings.
 | Compile without running tests | `.\mvnw.cmd test-compile` | `./mvnw test-compile` |
 | **Run the required tests** | `.\mvnw.cmd test` | `./mvnw test` |
 | Run one class | `.\mvnw.cmd test "-Dtest=GetCabinTest"` | `./mvnw test -Dtest=GetCabinTest` |
-| Run one group, such as `bookings`, `idempotency`, `conflict` or `concurrency` | `.\mvnw.cmd test "-Dgroups=bookings"` | `./mvnw test -Dgroups=bookings` |
+| Run one group, such as `bookings`, `idempotency`, `conflict`, `concurrency` or `contract` | `.\mvnw.cmd test "-Dgroups=bookings"` | `./mvnw test -Dgroups=bookings` |
 | Run the known-defect tests | `.\mvnw.cmd test -Pknown-defects` | `./mvnw test -Pknown-defects` |
 | Run the expired-key test | `.\mvnw.cmd test -Pshort-ttl` | `./mvnw test -Pshort-ttl` |
 
@@ -57,6 +57,7 @@ API's own default, 8080, is normally used for development. Do not commit credent
 | `pom.xml` | Dependencies and plugins, all with fixed versions |
 | `src/test/java/.../config` | Reads and checks the settings |
 | `src/test/java/.../client` | REST Assured setup, API clients and shared response checks |
+| `src/test/java/.../contract` | Checks responses against the OpenAPI schemas that the running API publishes |
 | `src/test/java/.../model` | Request bodies |
 | `src/test/java/.../data` | Valid test data, and `TestLodge`, which records and deletes what a test creates |
 | `src/test/java/.../tests` | The tests, one class for each operation |
