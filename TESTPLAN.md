@@ -6,7 +6,7 @@
 | **System under test** | Kakum Lodge Cabins API, base path `/api/v1` |
 | **API version** | 1.2.0: the release of this API, from `info.version` in its description |
 | **OpenAPI Specification version** | 3.1.0: the format the description is written in, from its `openapi` field |
-| **Plan status** | Revision 4, approved on 2026-12-23. Since revision 3, DEF-05, section 18.5 and the evidence notes were added |
+| **Plan status** | Revision 4, approved on 2026-12-23. Since revision 3, DEF-05, section 18.5 and the evidence notes were added. On 2026-12-24 the status of the work and of the defects was updated: sections 3, 14.1, 15, 17, 19 and 20.2, and AC-10 |
 | **Date** | 2026-12-23 |
 
 ## 1. Project overview
@@ -42,8 +42,8 @@ behind each scenario ID.
 - Business rules visible over HTTP: overlap, idempotency, capacity, stay length, pricing and history.
 - Validation and protocol errors: `400`, `404`, `405`, `406`, `409` and `415`.
 - The OpenAPI description at `/v3/api-docs`.
-- Supporting deliverables, built in later phases: Allure reports, a Postman collection, a containerised test environment and
-  CI workflows. Section 18 gives their acceptance criteria.
+- Supporting deliverables, built in phases 3 and 9 to 11: Allure reports, a Postman collection, a containerised test
+  environment and CI workflows. Section 18 gives their acceptance criteria.
 
 ## 4. Out of scope
 
@@ -733,12 +733,28 @@ the API's behaviour.
 |---|---|---|
 | `409` after a lost database lock race | Cannot be triggered reliably over HTTP | Not tested |
 | `500` uses the `ApiError` structure for every internal error | Seen only for DEF-01 and DEF-02 | Not asserted |
-| The `400` expected for DEF-01, DEF-02 and DEF-05 | Derived from the documentation | Confirmed: the fixed API returns 400 |
-| Docker environment on a Linux computer | Checked on Windows, and in a Linux container with a Linux folder and another user ID | DK-01 to DK-11 |
-| Postman collection | Not created yet | PM-01 to PM-11 |
+| Docker environment on a Linux computer | Checked on Windows, in a Linux container with a Linux folder and another user ID, and on GitHub's Linux runner | DK-01 to DK-11 |
 | Field types in history events | The live check covered field presence and nulls. The published schema could not confirm the types before DEF-04 was fixed | CTR-05 checks them explicitly |
-| Separate results directory for each suite | Design choice, not tried yet | Verify when the suites exist |
-| Stability of the finished suite | It does not exist yet | AC-07 |
+
+**Verified since the plan was approved.** On 2026-12-24, against the API before the defects were fixed (`6cfc0ab`), each run
+with a new, empty database.
+
+| Item | Result | Criteria |
+|---|---|---|
+| Stability of the finished suite | Three consecutive Docker runs and one local Maven run, each in a different random order: 212 tests, all passed, exit code 0 | AC-07, AC-08 |
+| Cleanup | No cabin or active booking left after any run | AC-09 |
+| Known defects | 7 tests, all failed with the documented defect, exit code 1, outside the required run | AC-10 |
+| Expired key | IDM-12 passed against an API with a 3-second key lifetime | IDM-12 |
+| Separate results directory for each suite | `allure-results`, `allure-results-known-defects` and `allure-results-short-ttl`, each with its own report | Section 16 |
+| Postman collection | Newman ran all 63 requests and 200 assertions without a failure, twice without a reset, and left no data | PM-01 to PM-11; import into the Postman application not repeated |
+
+After the fix (`9e5fb42`), on the same day:
+
+| Item | Result | Criteria |
+|---|---|---|
+| Fixed defects | The API returns the `400` expected for DEF-01, DEF-02 and DEF-05, and history matches its published schema (DEF-04) | Section 14.1 |
+| Required suite | One Docker run: 219 tests, all passed, exit code 0 | AC-02 |
+| Workflow on GitHub | The required tests passed. Passing runs, and failing runs of the earlier known-defects workflow, published all three artifacts | CI-01, CI-02 |
 
 ### 20.3 Undecided
 
