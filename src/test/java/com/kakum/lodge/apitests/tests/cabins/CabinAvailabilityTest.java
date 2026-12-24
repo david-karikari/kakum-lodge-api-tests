@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("cabins")
@@ -52,6 +53,21 @@ class CabinAvailabilityTest {
             assertWholeNumber(offer.get("nights"), NIGHTS);
             assertMoney(offer.get("totalPrice"), request.nightlyRate().multiply(BigDecimal.valueOf(NIGHTS)));
         });
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2030-06-14, 2030-06-16, false", "2030-06-15, 2030-06-16, true"})
+    @DisplayName("AVL-02: offers a booked cabin again from the check-out day")
+    void offersBookedCabinFromCheckOutDay(String checkIn, String checkOut, boolean offered) {
+        // Given
+        long id = lodge.existingCabin(TestRequests.cabin());
+        lodge.existingBooking(TestRequests.booking(id));
+
+        // When
+        List<Map<String, ?>> offers = search(checkIn, checkOut, 2);
+
+        // Then
+        assertThat(offers.stream().anyMatch(offer -> isFor(offer, id))).as("cabin offered").isEqualTo(offered);
     }
 
     @Test
@@ -104,7 +120,11 @@ class CabinAvailabilityTest {
 
     /** Searches the standard dates. */
     private List<Map<String, ?>> search(int guests) {
-        return lodge.cabins().available(Map.of("checkIn", CHECK_IN, "checkOut", CHECK_OUT, "guests", guests))
+        return search(CHECK_IN, CHECK_OUT, guests);
+    }
+
+    private List<Map<String, ?>> search(String checkIn, String checkOut, int guests) {
+        return lodge.cabins().available(Map.of("checkIn", checkIn, "checkOut", checkOut, "guests", guests))
                 .then().spec(json(200)).extract().path("$");
     }
 

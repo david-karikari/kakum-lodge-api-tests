@@ -19,8 +19,11 @@
         <assertj.version>3.27.7</assertj.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
 
-        <!-- Known API defects fail by design, so they run on their own: -Pknown-defects -->
-        <excludedGroups>known-defect</excludedGroups>
+        <!--
+            known-defect: confirmed API defects, which fail by design. Run with -Pknown-defects.
+            short-ttl: needs an API whose idempotency keys expire within seconds. Run with -Pshort-ttl.
+        -->
+        <excludedGroups>known-defect,short-ttl</excludedGroups>
     </properties>
 
     <dependencyManagement>
@@ -114,6 +117,13 @@
             <id>known-defects</id>
             <properties>
                 <groups>known-defect</groups>
+                <excludedGroups/>
+            </properties>
+        </profile>
+        <profile>
+            <id>short-ttl</id>
+            <properties>
+                <groups>short-ttl</groups>
                 <excludedGroups/>
             </properties>
         </profile>

@@ -42,6 +42,11 @@ public final class BookingClient {
         return request().body(body).post(BOOKINGS);
     }
 
+    /** Sends the request with an {@code Idempotency-Key}, which makes it safe to repeat. */
+    public Response create(Object body, String idempotencyKey) {
+        return request().header("Idempotency-Key", idempotencyKey).body(body).post(BOOKINGS);
+    }
+
     public Response update(Object id, Object body) {
         return request().body(body).put(BOOKING, id);
     }
