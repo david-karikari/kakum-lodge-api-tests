@@ -3,7 +3,7 @@
 Black-box tests for the Kakum Lodge booking API. The suite talks to a running API over HTTP and does not use any of
 the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 
-**Status:** all scenarios in the test plan are automated and reported with Allure. Docker and CI follow.
+**Status:** all scenarios in the test plan are automated, reported with Allure and run in Docker. CI follows.
 
 ## Requirements
 
@@ -57,7 +57,7 @@ Every Maven test run writes Allure results. Two more commands turn them into an 
 | Task | PowerShell | Bash |
 |---|---|---|
 | Create the report and open it in the browser | `.\mvnw.cmd allure:serve` | `./mvnw allure:serve` |
-| Only create the report, in `target/allure-report` | `.\mvnw.cmd allure:report` | `./mvnw allure:report` |
+| Only create the report, `target/allure-report/index.html` | `.\mvnw.cmd allure:report` | `./mvnw allure:report` |
 
 `allure:serve` runs until you press Ctrl+C, for one hour at most. For another suite, add its profile to both the test command
 and the report command, for example `.\mvnw.cmd allure:serve -Pknown-defects`.
@@ -65,6 +65,7 @@ and the report command, for example `.\mvnw.cmd allure:serve -Pknown-defects`.
 - **Nothing needs to be installed.** The first report downloads the generator (about 30 MB) and unpacks it in `.allure`.
 - **Versions**, all fixed in `pom.xml`: Allure libraries 2.35.6, Maven plugin 2.18.0, report generator 2.36.0. Allure 3 is
   built for JUnit 6, so it does not fit this project.
+- **The report is a single file.** Open it with a double-click, or send it to someone.
 - **Results** are in `target/allure-results`. The known defects and the expired-key test have their own directories, ending
   in `-known-defects` and `-short-ttl`.
 - **Every Maven build first deletes the old results and report of its suite**, so a report shows one run only. Copy a report
@@ -78,9 +79,89 @@ and the report command, for example `.\mvnw.cmd allure:serve -Pknown-defects`.
 
 | Problem | Solution |
 |---|---|
-| The report stays on "Loading" | Use `allure:serve`. Browsers block the report when `index.html` is opened as a file |
 | "Allure report was skipped because there is no results directories found" | Run the tests first, with the same profile |
 | The generator cannot be downloaded | Check the network or proxy, delete `.allure` and try again |
+
+## Docker
+
+Docker runs the tests without Java or Maven on your computer. It needs Docker Desktop, or Docker Engine with Compose 2 or
+later, and must be running. The first build downloads about 320 MB.
+
+### In an isolated environment (recommended)
+
+`compose.yaml` starts an empty database, the API and the tests in a private network. You only need the API's jar. Build it in
+the API project with `.\mvnw.cmd package -DskipTests`, or `./mvnw package -DskipTests` in Bash; it is then in `target`.
+
+**1. Say where the jar is.** This lasts until you close the terminal. To keep it, put the line `API_JAR=<path>` in a file
+named `.env`, which Git ignores.
+
+| PowerShell | Bash |
+|---|---|
+| `$env:API_JAR = "C:/path/to/cabins-api-1.0.0.jar"` | `export API_JAR=/path/to/cabins-api-1.0.0.jar` |
+
+On Linux, also run `mkdir -p target/docker` and `export TESTS_UID=$(id -u)`, so that the container can save the reports.
+
+**2. Run the tests.** The commands are the same in PowerShell and Bash:
+
+```
+docker compose down
+docker compose run --build --rm tests
+docker compose down
+```
+
+The first command removes what an interrupted run may have left, so that the database is empty. The result of the tests is the
+exit code of the second: `$LASTEXITCODE` in PowerShell, `$?` in Bash. It is 0 only if every test passed.
+
+Selected tests replace the second command:
+
+| Task | Command |
+|---|---|
+| Run one class | `docker compose run --build --rm tests test "-Dtest=GetCabinTest"` |
+| Run one group | `docker compose run --build --rm tests test "-Dgroups=idempotency"` |
+| Run the known-defect tests | `docker compose run --build --rm tests test -Pknown-defects` |
+
+For the expired-key test, set `LODGE_IDEMPOTENCY_TTL` to `PT3S` before the first command, use `-Pshort-ttl`, and remove the
+variable afterwards.
+
+### Against an API that already runs
+
+| Task | PowerShell | Bash |
+|---|---|---|
+| Build the image | `docker build -t kakum-lodge-api-tests .` | `docker build -t kakum-lodge-api-tests .` |
+| Run the tests | `docker run --rm -e API_BASE_URL=http://host.docker.internal:18080 -v "${PWD}/target/docker:/reports" kakum-lodge-api-tests` | `docker run --rm --user "$(id -u):1000" --add-host host.docker.internal:host-gateway -e API_BASE_URL=http://host.docker.internal:18080 -v "$PWD/target/docker:/reports" kakum-lodge-api-tests` |
+
+Add `test "-Dtest=GetCabinTest"` at the end to run selected tests. Which address to use depends on where the API runs:
+
+| The API runs | `API_BASE_URL` |
+|---|---|
+| On your computer, outside Docker | `http://host.docker.internal:18080`. In a container, `localhost` is the container itself |
+| In the same Compose file | `http://api:8080`, which is already set |
+| On another server | Its normal address |
+
+The API must use a dedicated database, as described under [Run](#run).
+
+### Reports
+
+`target/docker` holds the reports of the last run only: `allure-report/index.html`, `allure-results` and `surefire-reports`.
+Every run deletes the previous ones first.
+
+### Safety
+
+- **Database:** it exists only in memory and disappears with `docker compose down`. Only the containers can reach it, so it
+  has no password. The containers cannot reach your computer or the internet, and so not the development database either.
+- **Image:** contains no credentials and no API address. The tests run as an ordinary user without special rights, and offline:
+  all libraries are in the image.
+
+### Problems
+
+| Problem | Solution |
+|---|---|
+| "failed to connect to the docker API" | Start Docker Desktop |
+| "required variable API_JAR is missing a value" | Do step 1 above |
+| "dependency failed to start: container ... exited" | `API_JAR` does not point to the jar, or the API cannot start. See `docker compose logs api` |
+| "The API is not ready at http://localhost:18080" | Pass `API_BASE_URL` to `docker run` |
+| A rare "Connect to host.docker.internal timed out" | Docker Desktop sometimes loses a connection to your computer. Use the isolated environment |
+| "Cannot write to /reports" | On Linux, create `target/docker` and run the container with your own user ID, as shown above |
 
 ## Configuration
 
@@ -103,6 +184,7 @@ API's own default, 8080, is normally used for development. Do not commit credent
 | Path | Purpose |
 |---|---|
 | `pom.xml` | Dependencies and plugins, all with fixed versions |
+| `Dockerfile`, `compose.yaml`, `docker/` | The test image and the isolated environment |
 | `src/test/java/.../config` | Reads and checks the settings, and chooses the random order |
 | `src/test/java/.../client` | REST Assured setup, API clients and shared response checks |
 | `src/test/java/.../contract` | Checks responses against the OpenAPI schemas that the running API publishes |

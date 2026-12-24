@@ -1,0 +1,75 @@
+# An isolated environment: an empty database, the unmodified API and the tests. README.md has the commands.
+#
+# The network is internal and no ports are published, so nothing can be reached from outside, and nothing in here can
+# reach the development database.
+name: kakum-lodge-api-tests
+
+x-restricted: &restricted
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [isolated]
+
+services:
+  database:
+    <<: *restricted
+    image: postgres:18.7-alpine3.24
+    user: postgres
+    environment:
+      POSTGRES_USER: api_tests
+      POSTGRES_DB: api_tests
+      # No password to keep secret: only the API container can reach this database.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    # In memory, so that every run starts with an empty database.
+    tmpfs: ["/var/lib/postgresql:uid=70,gid=70,mode=0700"]
+    healthcheck:
+      # Over TCP, because the temporary server that prepares the database only listens on a socket.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=api_tests"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *restricted
+    image: eclipse-temurin:21.0.13.1_2-jre-alpine-3.24
+    user: "1000:1000"
+    # The checksum in the log shows which build was tested.
+    command: ["sh", "-c", "sha256sum /api.jar && exec java -jar /api.jar"]
+    volumes:
+      - type: bind
+        source: ${API_JAR:?Set API_JAR to the path of the API's jar. See README.md.}
+        target: /api.jar
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/api_tests
+      SPRING_DATASOURCE_USERNAME: api_tests
+      SPRING_DATASOURCE_PASSWORD: ""
+      LODGE_SEED_MODE: none
+      LODGE_IDEMPOTENCY_TTL: ${LODGE_IDEMPOTENCY_TTL:-PT24H}
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v3/api-docs"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
+
+  tests:
+    <<: *restricted
+    build: .
+    image: kakum-lodge-api-tests
+    # On Linux, set TESTS_UID to your own user ID, so that the container may write to target/docker.
+    user: "${TESTS_UID:-1000}:1000"
+    environment:
+      API_BASE_URL: http://api:8080
+    volumes:
+      - ./target/docker:/reports
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  isolated:
+    internal: true

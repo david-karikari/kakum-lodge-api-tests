@@ -1,3 +1,4 @@
-# The wrapper scripts must keep their own line endings on every system.
+# Scripts must keep their own line endings on every system.
 mvnw text eol=lf
 *.cmd text eol=crlf
+*.sh text eol=lf
