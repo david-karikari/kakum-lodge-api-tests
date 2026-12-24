@@ -22,13 +22,12 @@ the settings.
 | **Run the required tests** | `.\mvnw.cmd test` | `./mvnw test` |
 | Run one class | `.\mvnw.cmd test "-Dtest=GetCabinTest"` | `./mvnw test -Dtest=GetCabinTest` |
 | Run one group, such as `bookings`, `idempotency`, `conflict`, `concurrency` or `contract` | `.\mvnw.cmd test "-Dgroups=bookings"` | `./mvnw test -Dgroups=bookings` |
-| Run the known-defect tests | `.\mvnw.cmd test -Pknown-defects` | `./mvnw test -Pknown-defects` |
 | Run the expired-key test | `.\mvnw.cmd test -Pshort-ttl` | `./mvnw test -Pshort-ttl` |
 
-- **The known-defect tests fail on purpose.** They assert the correct result for defects that the API still has (TESTPLAN.md
-  section 14), so they are kept out of the required run. When one passes, its defect is fixed.
+- **There are no known defects at the moment.** The five that were found (TESTPLAN.md section 14.1) are fixed in the API, and
+  their tests are part of the required run. An API built before the fix fails those tests.
 - **The expired-key test (IDM-12) needs its own API instance**, started with `LODGE_IDEMPOTENCY_TTL=PT3S`, so it is not part
-  of the required run either.
+  of the required run.
 - The concurrency tests never run at the same time as other tests. By default they send 12 requests at once, in 20 rounds.
   Change this with `-Dconcurrency.requests` and `-Dconcurrency.rounds`.
 - A run that finds no tests fails, so that it cannot look like a pass.
@@ -60,14 +59,13 @@ Every Maven test run writes Allure results. Two more commands turn them into an 
 | Only create the report, `target/allure-report/index.html` | `.\mvnw.cmd allure:report` | `./mvnw allure:report` |
 
 `allure:serve` runs until you press Ctrl+C, for one hour at most. For another suite, add its profile to both the test command
-and the report command, for example `.\mvnw.cmd allure:serve -Pknown-defects`.
+and the report command, for example `.\mvnw.cmd allure:serve -Pshort-ttl`.
 
 - **Nothing needs to be installed.** The first report downloads the generator (about 30 MB) and unpacks it in `.allure`.
 - **Versions**, all fixed in `pom.xml`: Allure libraries 2.35.6, Maven plugin 2.18.0, report generator 2.36.0. Allure 3 is
   built for JUnit 6, so it does not fit this project.
 - **The report is a single file.** Open it with a double-click, or send it to someone.
-- **Results** are in `target/allure-results`. The known defects and the expired-key test have their own directories, ending
-  in `-known-defects` and `-short-ttl`.
+- **Results** are in `target/allure-results`. The expired-key test has its own directory, ending in `-short-ttl`.
 - **Every Maven build first deletes the old results and report of its suite**, so a report shows one run only. Copy a report
   that you want to keep. A test started directly in an IDE adds to the existing results.
 - **Behaviors** groups the tests by feature, and **Categories** groups failures by cause. `failed` means that the API gave a
@@ -118,7 +116,6 @@ Selected tests replace the second command:
 |---|---|
 | Run one class | `docker compose run --build --rm tests test "-Dtest=GetCabinTest"` |
 | Run one group | `docker compose run --build --rm tests test "-Dgroups=idempotency"` |
-| Run the known-defect tests | `docker compose run --build --rm tests test -Pknown-defects` |
 
 For the expired-key test, set `LODGE_IDEMPOTENCY_TTL` to `PT3S` before the first command, use `-Pshort-ttl`, and remove the
 variable afterwards.
@@ -167,12 +164,10 @@ Every run deletes the previous ones first.
 
 GitHub runs the tests on every push to any branch and on every pull request.
 
-| Workflow | Runs | Expected result |
-|---|---|---|
-| [Required tests](.github/workflows/required-tests.yml) | Every required test | Green. Any failed test makes it red |
-| [Known defects](.github/workflows/known-defects.yml) | Only the known-defect tests | Red until the API is fixed. Does not mean that a change broke something |
+The workflow [Required tests](.github/workflows/required-tests.yml) runs every required test. It is green only if all of them
+pass.
 
-Both use [run-tests.yml](.github/workflows/run-tests.yml). It downloads the `main` branch of the public API repository, builds the
+It uses [run-tests.yml](.github/workflows/run-tests.yml), which downloads the `main` branch of the public API repository, builds the
 API unchanged, and starts it with an empty database using `compose.yaml`, as described under [Docker](#docker). The tests start
 once the API answers. If it does not within three minutes, the workflow fails and shows the API's log.
 
@@ -194,7 +189,7 @@ once the API answers. If it does not within three minutes, the workflow fails an
 | Upload ... | A report is missing |
 
 **Settings.** No secrets are needed. To stop a pull request with failing tests from being merged, add a rule for `main` under
-**Settings > Rules** that requires the check `Required / API tests`. Do not require the known-defects check.
+**Settings > Rules** that requires the check `Required / API tests`.
 
 **The tested version of the API** is the latest one on its `main` branch, so a change there can change the results. The step
 "Build the API" shows the exact commit. If the API's version number changes, update `API_JAR` in `run-tests.yml`.

@@ -17,24 +17,20 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-/**
- * Asserts the correct result for confirmed API defects, so these tests fail until the API is fixed. See TESTPLAN.md
- * section 14.1. Run with {@code -Pknown-defects}.
- */
+/** Checks that defects which were fixed in the API do not return. TESTPLAN.md section 14.1 describes them. */
 @Tag("bookings")
-@Tag("known-defect")
 @Epic("Bookings")
 @Feature("Booking management")
-@Story("Known defects")
-@DisplayName("Known booking defects")
-class BookingKnownDefectsTest {
+@Story("Fixed defects")
+@DisplayName("Fixed booking defects")
+class BookingFixedDefectsTest {
 
     @RegisterExtension
     final TestLodge lodge = new TestLodge();
 
     @Test
     @DisplayName("DEF-01: returns 400 for a null character in the guest name")
-    @Description("Known defect. The API returns 500. Its documentation promises 400 for an invalid body.")
+    @Description("Fixed defect. The API returned 500. Its documentation promises 400 for an invalid body.")
     void rejectsNullCharacterInGuestName() {
         // Given
         BookingRequest valid = TestRequests.booking(lodge.existingCabin(TestRequests.cabin()));
@@ -48,7 +44,7 @@ class BookingKnownDefectsTest {
 
     @Test
     @DisplayName("DEF-02: returns 400 for a date that the API cannot store")
-    @Description("Known defect. The API returns 500. Its documentation promises 400 for an invalid body.")
+    @Description("Fixed defect. The API returned 500. Its documentation promises 400 for an invalid body.")
     void rejectsDateOutOfRange() {
         // Given
         BookingRequest valid = TestRequests.booking(lodge.existingCabin(TestRequests.cabin()));
@@ -62,7 +58,7 @@ class BookingKnownDefectsTest {
 
     @Test
     @DisplayName("DEF-05: returns 400 for a decimal number of guests")
-    @Description("Known defect. The API cuts the decimal to a whole number and accepts the request.")
+    @Description("Fixed defect. The API cut the decimal to a whole number and accepted the request.")
     void rejectsDecimalGuests() {
         // Given
         long cabinId = lodge.existingCabin(TestRequests.cabin());
@@ -76,7 +72,7 @@ class BookingKnownDefectsTest {
 
     @Test
     @DisplayName("DEF-05: returns 400 for a decimal cabin ID")
-    @Description("Known defect. The API cuts the decimal to a whole number and accepts the request.")
+    @Description("Fixed defect. The API cut the decimal to a whole number and accepted the request.")
     void rejectsDecimalCabinId() {
         // Given
         BigDecimal cabinId = BigDecimal.valueOf(lodge.existingCabin(TestRequests.cabin()));
