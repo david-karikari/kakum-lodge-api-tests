@@ -3,21 +3,30 @@
 Black-box tests for the Kakum Lodge booking API. The suite talks to a running API over HTTP and does not use any of
 the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 
-**Status:** project setup. There are no tests yet.
+**Status:** the cabin tests are in place. Booking, retry-safety and conflict tests follow.
 
 ## Requirements
 
 - JDK 21, with `JAVA_HOME` pointing to it. Maven uses `JAVA_HOME`, not the `java` on `PATH`.
 - Network access for the first build. The wrapper downloads Maven 3.10.1; no installed Maven is needed.
 
-## Build
+## Run
+
+Start the API first, on port 18080, with a dedicated, empty database and `LODGE_SEED_MODE=none`. TESTPLAN.md section 6 lists
+the settings.
 
 | Task | PowerShell | Bash |
 |---|---|---|
 | Check the Java and Maven versions | `.\mvnw.cmd -v` | `./mvnw -v` |
 | Compile without running tests | `.\mvnw.cmd test-compile` | `./mvnw test-compile` |
+| **Run the required tests** | `.\mvnw.cmd test` | `./mvnw test` |
+| Run one class | `.\mvnw.cmd test "-Dtest=GetCabinTest"` | `./mvnw test -Dtest=GetCabinTest` |
+| Run the known-defect tests | `.\mvnw.cmd test -Pknown-defects` | `./mvnw test -Pknown-defects` |
 
-`mvnw test` fails while there are no tests. This is deliberate: a run that finds no tests must not look like a pass.
+- **The known-defect tests fail on purpose.** They assert the correct result for defects that the API still has (TESTPLAN.md
+  section 14), so they are kept out of the required run. When one passes, its defect is fixed.
+- A run that finds no tests fails, so that it cannot look like a pass.
+- Tests run in parallel and in random order. Each one creates its own data and deletes it afterwards.
 
 ## Configuration
 
@@ -41,11 +50,13 @@ API's own default, 8080, is normally used for development. Do not commit credent
 |---|---|
 | `pom.xml` | Dependencies and plugins, all with fixed versions |
 | `src/test/java/.../config` | Reads and checks the settings |
-| `src/test/java/.../client` | REST Assured setup; API clients will be added here |
-| `src/test/resources` | Default settings |
+| `src/test/java/.../client` | REST Assured setup, API clients and shared response checks |
+| `src/test/java/.../model` | Request bodies |
+| `src/test/java/.../data` | Valid test data, and `TestLodge`, which records and deletes what a test creates |
+| `src/test/java/.../tests` | The tests, one class for each operation |
+| `src/test/resources` | Default settings, and parallel and random-order execution |
 
-All code is under `src/test`, because the project ships no application. The other packages in the test plan are added
-when they have content.
+All code is under `src/test`, because the project ships no application.
 
 ## API version
 
