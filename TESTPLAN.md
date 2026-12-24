@@ -151,7 +151,7 @@ knows only its HTTP contract.
 kakum-lodge-api-tests/
 ├── .github/workflows/                       required and known-defects workflows
 ├── .mvn/wrapper/maven-wrapper.properties    pins Maven 3.10.1
-├── docker/                                  image definitions for the test environment
+├── docker/run-tests.sh                      runs the tests in the container and saves the reports
 ├── postman/                                 collection and environment
 ├── src/test/
 │   ├── java/com/kakum/lodge/apitests/
@@ -163,6 +163,7 @@ kakum-lodge-api-tests/
 │   │   ├── report/      Allure steps, attachments and masking
 │   │   └── tests/       cabins, bookings, idempotency, conflicts, contract, protocol
 │   └── resources/       default settings, Allure settings
+├── Dockerfile           image that runs the tests
 ├── compose.yaml         starts the database, the API and the tests
 ├── .gitattributes       keeps mvnw with LF line endings
 ├── .gitignore
@@ -532,7 +533,8 @@ cannot be produced, the workflow also fails, because the evidence is missing.
 **Known-defects workflow.** It uses the same environment and runs only the `known-defect` tag. It is red while the defects
 exist and is not a required check, so it stays visible without blocking or weakening the gate.
 
-No credentials are stored in the repository. The container database uses a temporary password.
+No credentials are stored in the repository. The container database needs no password, because only
+the API container can reach it.
 
 ## 18. Acceptance criteria
 
@@ -599,15 +601,15 @@ The collection is for demonstration and exploration. It does not replace the aut
 | DK-07 | **The command exits with a non-zero code when a test fails.** This is proven with a deliberately broken test, which is then removed |
 | DK-08 | The command also exits with a non-zero code when the API does not start or no tests are found |
 | DK-09 | Allure results and the HTML report are available on the host after passing and failing runs |
-| DK-10 | No credentials are committed. The database password is temporary and used only in this environment |
+| DK-10 | No credentials are committed. The database has no password; it is in memory and only the containers can reach it |
 | DK-11 | The README documents the commands below for PowerShell and Bash |
 
-**Planned commands**, run from the test repository:
+**Commands**, run from the test repository:
 
 ```
-docker compose down --volumes
+docker compose down
 docker compose run --build --rm tests
-docker compose down --volumes
+docker compose down
 ```
 
 1. The first command removes anything left by an interrupted run. Without it, a second run could reuse the old database
@@ -616,8 +618,7 @@ docker compose down --volumes
    result here: `$LASTEXITCODE` in PowerShell, `$?` in Bash.
 3. The third removes the environment. It is a separate command, so it cannot replace a result that was already read.
 
-The installed Docker Compose (5.7.0) offers these options, but the environment does not exist yet, so its behaviour is
-**unverified** until DK-06 to DK-08 pass.
+DK-01 to DK-11 were checked on 2026-12-24 with Docker 29.9.3 and Compose 5.7.0 on Windows. Linux is not checked yet.
 
 ### 18.5 Criteria by capability
 
@@ -725,7 +726,7 @@ the API's behaviour.
 | `409` after a lost database lock race | Cannot be triggered reliably over HTTP | Not tested |
 | `500` uses the `ApiError` structure for every internal error | Seen only for DEF-01 and DEF-02 | Not asserted |
 | The `400` expected for DEF-01, DEF-02 and DEF-05 | Derived from the documentation; today the API returns 500 for the first two and 201 for DEF-05 | Confirm with the API owner |
-| Docker environment and its commands | Not built; Docker's engine was not running when checked | DK-01 to DK-11 |
+| Docker environment on Linux | Checked on Windows only | DK-01 to DK-11 |
 | Postman collection | Not created yet | PM-01 to PM-11 |
 | Field types in history events | The live check covered field presence and nulls. The published schema cannot confirm the types (DEF-04) | CTR-05 checks them explicitly |
 | CI workflows, including report publishing after a failure | Not written yet. Report generation after a failed test was confirmed locally only | AC-13, CI-01 to CI-04 |
