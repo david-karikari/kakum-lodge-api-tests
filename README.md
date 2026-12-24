@@ -3,7 +3,7 @@
 Black-box tests for the Kakum Lodge booking API. The suite talks to a running API over HTTP and does not use any of
 the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 
-**Status:** all scenarios in the test plan are automated. Reporting, Docker and CI follow.
+**Status:** all scenarios in the test plan are automated and reported with Allure. Docker and CI follow.
 
 ## Requirements
 
@@ -50,6 +50,38 @@ The seed fixes the order, but not the timing between classes that run at the sam
 `"-Djunit.jupiter.execution.parallel.enabled=false"` to run one class at a time in exactly the same order. If a failure then
 disappears, look for tests that disturb each other.
 
+## Test report
+
+Every Maven test run writes Allure results. Two more commands turn them into an HTML report, also after a failed run:
+
+| Task | PowerShell | Bash |
+|---|---|---|
+| Create the report and open it in the browser | `.\mvnw.cmd allure:serve` | `./mvnw allure:serve` |
+| Only create the report, in `target/allure-report` | `.\mvnw.cmd allure:report` | `./mvnw allure:report` |
+
+`allure:serve` runs until you press Ctrl+C, for one hour at most. For another suite, add its profile to both the test command
+and the report command, for example `.\mvnw.cmd allure:serve -Pknown-defects`.
+
+- **Nothing needs to be installed.** The first report downloads the generator (about 30 MB) and unpacks it in `.allure`.
+- **Versions**, all fixed in `pom.xml`: Allure libraries 2.35.6, Maven plugin 2.18.0, report generator 2.36.0. Allure 3 is
+  built for JUnit 6, so it does not fit this project.
+- **Results** are in `target/allure-results`. The known defects and the expired-key test have their own directories, ending
+  in `-known-defects` and `-short-ttl`.
+- **Every Maven build first deletes the old results and report of its suite**, so a report shows one run only. Copy a report
+  that you want to keep. A test started directly in an IDE adds to the existing results.
+- **Behaviors** groups the tests by feature, and **Categories** groups failures by cause. `failed` means that the API gave a
+  wrong result; `broken` means that the test could not finish.
+- **Each HTTP call is a step** with its status and response time, and the request and response attached.
+- **Masked in the attachments:** guest names, phone numbers, cookies, and headers such as `Authorization`. Failure messages
+  are not masked, and can contain the invented guest names that the tests use.
+- The report never changes the result of a run. Only the exit code of the test command counts.
+
+| Problem | Solution |
+|---|---|
+| The report stays on "Loading" | Use `allure:serve`. Browsers block the report when `index.html` is opened as a file |
+| "Allure report was skipped because there is no results directories found" | Run the tests first, with the same profile |
+| The generator cannot be downloaded | Check the network or proxy, delete `.allure` and try again |
+
 ## Configuration
 
 Each setting is read from a system property, then an environment variable, then
@@ -76,8 +108,9 @@ API's own default, 8080, is normally used for development. Do not commit credent
 | `src/test/java/.../contract` | Checks responses against the OpenAPI schemas that the running API publishes |
 | `src/test/java/.../model` | Request bodies |
 | `src/test/java/.../data` | Valid test data, and `TestLodge`, which records and deletes what a test creates |
+| `src/test/java/.../report` | What the Allure report shows and hides |
 | `src/test/java/.../tests` | The tests, one class for each operation |
-| `src/test/resources` | Default settings, and parallel and random-order execution |
+| `src/test/resources` | Default settings, parallel and random-order execution, and the report's categories and templates |
 
 All code is under `src/test`, because the project ships no application.
 

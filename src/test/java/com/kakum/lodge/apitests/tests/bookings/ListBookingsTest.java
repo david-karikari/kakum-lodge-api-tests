@@ -12,6 +12,11 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @Tag("bookings")
+@Epic("Bookings")
+@Feature("Booking management")
+@Story("List bookings")
 @DisplayName("GET /bookings")
 class ListBookingsTest {
 
@@ -29,6 +37,7 @@ class ListBookingsTest {
 
     @Test
     @Tag("smoke")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-01: lists active bookings in ascending ID order")
     void listsBookingsInIdOrder() {
         // Given
@@ -43,6 +52,7 @@ class ListBookingsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-02: lists only the bookings of the requested cabin, with all their fields")
     void filtersByCabin() {
         // Given

@@ -7,6 +7,11 @@ import com.kakum.lodge.apitests.contract.ApiContract;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.time.Instant;
 import java.util.UUID;
@@ -18,6 +23,9 @@ import tools.jackson.databind.JsonNode;
 
 @Tag("contract")
 @Tag("bookings")
+@Epic("API contract")
+@Feature("Contract validation")
+@Story("Booking responses")
 @DisplayName("CTR-02 and CTR-05: successful booking responses match the contract")
 class BookingContractTest {
 
@@ -25,6 +33,7 @@ class BookingContractTest {
     final TestLodge lodge = new TestLodge();
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("GET /bookings")
     void listMatchesContract() {
         // Given
@@ -38,6 +47,7 @@ class BookingContractTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("GET /bookings/{id}")
     void bookingMatchesContract() {
         // Given
@@ -51,6 +61,7 @@ class BookingContractTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("POST /bookings")
     void createdBookingMatchesContract() {
         // Given
@@ -65,6 +76,7 @@ class BookingContractTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("POST /bookings, replayed")
     void replayedBookingMatchesContract() {
         // Given
@@ -82,6 +94,7 @@ class BookingContractTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("PUT /bookings/{id}")
     void updatedBookingMatchesContract() {
         // Given
@@ -96,6 +109,7 @@ class BookingContractTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("DELETE /bookings/{id}")
     void cancellationMatchesContract() {
         // Given

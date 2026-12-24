@@ -160,6 +160,7 @@ kakum-lodge-api-tests/
 │   │   ├── model/       the suite's own request and response records
 │   │   ├── data/        test data factories and cleanup
 │   │   ├── contract/    OpenAPI schema validation
+│   │   ├── report/      Allure steps, attachments and masking
 │   │   └── tests/       cabins, bookings, idempotency, conflicts, contract, protocol
 │   └── resources/       default settings, Allure settings
 ├── compose.yaml         starts the database, the API and the tests

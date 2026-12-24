@@ -5,6 +5,10 @@ import static com.kakum.lodge.apitests.client.ResponseSpecifications.error;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
+import io.qameta.allure.Description;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.math.BigDecimal;
 import java.util.Map;
@@ -19,6 +23,9 @@ import org.junit.jupiter.api.extension.RegisterExtension;
  */
 @Tag("bookings")
 @Tag("known-defect")
+@Epic("Bookings")
+@Feature("Booking management")
+@Story("Known defects")
 @DisplayName("Known booking defects")
 class BookingKnownDefectsTest {
 
@@ -27,6 +34,7 @@ class BookingKnownDefectsTest {
 
     @Test
     @DisplayName("DEF-01: returns 400 for a null character in the guest name")
+    @Description("Known defect. The API returns 500. Its documentation promises 400 for an invalid body.")
     void rejectsNullCharacterInGuestName() {
         // Given
         BookingRequest valid = TestRequests.booking(lodge.existingCabin(TestRequests.cabin()));
@@ -40,6 +48,7 @@ class BookingKnownDefectsTest {
 
     @Test
     @DisplayName("DEF-02: returns 400 for a date that the API cannot store")
+    @Description("Known defect. The API returns 500. Its documentation promises 400 for an invalid body.")
     void rejectsDateOutOfRange() {
         // Given
         BookingRequest valid = TestRequests.booking(lodge.existingCabin(TestRequests.cabin()));
@@ -53,6 +62,7 @@ class BookingKnownDefectsTest {
 
     @Test
     @DisplayName("DEF-05: returns 400 for a decimal number of guests")
+    @Description("Known defect. The API cuts the decimal to a whole number and accepts the request.")
     void rejectsDecimalGuests() {
         // Given
         long cabinId = lodge.existingCabin(TestRequests.cabin());
@@ -66,6 +76,7 @@ class BookingKnownDefectsTest {
 
     @Test
     @DisplayName("DEF-05: returns 400 for a decimal cabin ID")
+    @Description("Known defect. The API cuts the decimal to a whole number and accepts the request.")
     void rejectsDecimalCabinId() {
         // Given
         BigDecimal cabinId = BigDecimal.valueOf(lodge.existingCabin(TestRequests.cabin()));

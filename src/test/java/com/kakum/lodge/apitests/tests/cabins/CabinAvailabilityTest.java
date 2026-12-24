@@ -13,6 +13,10 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import java.math.BigDecimal;
 import java.util.List;
@@ -29,6 +33,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("cabins")
 @Tag("availability")
+@Epic("Cabins")
+@Feature("Availability")
 @DisplayName("GET /cabins/available")
 class CabinAvailabilityTest {
 
@@ -57,6 +63,7 @@ class CabinAvailabilityTest {
 
     @ParameterizedTest
     @CsvSource({"2030-06-14, 2030-06-16, false", "2030-06-15, 2030-06-16, true"})
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("AVL-02: offers a booked cabin again from the check-out day")
     void offersBookedCabinFromCheckOutDay(String checkIn, String checkOut, boolean offered) {
         // Given

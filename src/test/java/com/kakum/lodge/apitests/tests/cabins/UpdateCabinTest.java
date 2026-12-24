@@ -8,6 +8,11 @@ import static com.kakum.lodge.apitests.tests.cabins.CabinChecks.assertCabin;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -17,6 +22,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("cabins")
+@Epic("Cabins")
+@Feature("Cabin management")
+@Story("Update a cabin")
 @DisplayName("PUT /cabins/{id}")
 class UpdateCabinTest {
 
@@ -24,6 +32,7 @@ class UpdateCabinTest {
     final TestLodge lodge = new TestLodge();
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CAB-08: replaces and stores all values")
     void updatesCabin() {
         // Given

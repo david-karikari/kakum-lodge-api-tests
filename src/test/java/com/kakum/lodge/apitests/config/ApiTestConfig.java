@@ -61,6 +61,10 @@ public record ApiTestConfig(URI baseUrl, Duration connectTimeout, Duration respo
         if (!http || url.getHost() == null) {
             throw invalid(ApiTestConfig.BASE_URL, value, "an http or https address", null);
         }
+        if (url.getRawUserInfo() != null) {
+            // The address appears in messages and reports, so this message does not repeat it.
+            throw new IllegalStateException(BASE_URL + " must not contain a user name or password");
+        }
         return url;
     }
 

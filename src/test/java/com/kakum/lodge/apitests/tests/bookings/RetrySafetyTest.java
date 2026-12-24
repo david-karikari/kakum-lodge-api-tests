@@ -19,6 +19,11 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.List;
 import java.util.Locale;
@@ -34,6 +39,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("bookings")
 @Tag("idempotency")
+@Epic("Bookings")
+@Feature("Idempotency")
+@Story("Repeated requests")
 @DisplayName("Retry safety of POST /bookings")
 class RetrySafetyTest {
 
@@ -47,6 +55,7 @@ class RetrySafetyTest {
 
     @Test
     @Tag("smoke")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("IDM-01: repeating a request with the same key replays the response and creates one booking")
     void replaysRepeatedRequest() {
         // Given
@@ -66,6 +75,7 @@ class RetrySafetyTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("IDM-02: rejects a key that was used for a different request")
     void rejectsKeyUsedForDifferentRequest() {
         // Given
@@ -83,6 +93,7 @@ class RetrySafetyTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("IDM-03: treats the same request with another key as new, so its dates conflict")
     void treatsAnotherKeyAsNewRequest() {
         // Given
@@ -116,6 +127,7 @@ class RetrySafetyTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("IDM-04: without a key, rejects a repeated request because its dates are taken")
     void rejectsRepeatedRequestWithoutKey() {
         // Given
@@ -134,6 +146,7 @@ class RetrySafetyTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("IDM-05: an invalid request does not use up its key")
     void acceptsCorrectedRequestWithSameKey() {
         // Given
@@ -255,6 +268,7 @@ class RetrySafetyTest {
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("IDM-10: accepts a key of the maximum length and replays it")
     void acceptsLongestKey() {
         // Given

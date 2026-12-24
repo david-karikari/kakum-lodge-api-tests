@@ -8,6 +8,11 @@ import static com.kakum.lodge.apitests.tests.cabins.CabinChecks.assertCabin;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -15,6 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @Tag("cabins")
+@Epic("Cabins")
+@Feature("Cabin management")
+@Story("View a cabin")
 @DisplayName("GET /cabins/{id}")
 class GetCabinTest {
 
@@ -23,6 +31,7 @@ class GetCabinTest {
 
     @Test
     @Tag("smoke")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CAB-02: returns an existing cabin with all its fields")
     void returnsExistingCabin() {
         // Given
@@ -38,6 +47,7 @@ class GetCabinTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CAB-03: returns 404 for an unknown cabin")
     void rejectsUnknownCabin() {
         // Given
