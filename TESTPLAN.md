@@ -507,14 +507,14 @@ are recorded, not asserted.
 - **Each suite has its own results directory and report.** Smoke tests also run in regression, and Allure can treat a second
   result for the same test as a retry. Separate directories stop a later pass from hiding an earlier failure.
 - The report is for reading. The test exit code, never the report, decides whether a run passed.
-- The HTML report must be opened through a local web server, not by double-clicking the file. The README explains how.
+- The HTML report is one file, which opens with a double-click.
 - **Surefire XML** is kept for CI.
 - Every P1 scenario must be traceable from this plan to a test and its result.
 
 ## 17. CI/CD strategy
 
-Two GitHub Actions workflows are planned for a later phase. They will be written locally; publishing them is the repository
-owner's decision. This section is a design and is **unverified** until the workflows run.
+Two GitHub Actions workflows run this strategy. Publishing them is the repository owner's decision. They were run locally with a
+GitHub Actions emulator; their behaviour on GitHub is **unverified** until the first run there.
 
 **Required workflow.** This is the merge gate.
 
@@ -688,7 +688,8 @@ Desktop/
 **Alternative considered:** a subfolder of the API repository. It is simpler for CI, but mixes test commits into the API's history and
 makes "the API is unchanged" harder to show.
 
-With separate repositories, CI needs the API's jar or read access to its code. That choice is open (section 20.3).
+With separate repositories, CI needs the API's jar or read access to its code. It builds the
+jar from a fixed commit of the public repository `david-karikari/kakum-lodge`, whose source code is identical.
 
 ## 20. Evidence register
 
@@ -726,10 +727,10 @@ the API's behaviour.
 | `409` after a lost database lock race | Cannot be triggered reliably over HTTP | Not tested |
 | `500` uses the `ApiError` structure for every internal error | Seen only for DEF-01 and DEF-02 | Not asserted |
 | The `400` expected for DEF-01, DEF-02 and DEF-05 | Derived from the documentation; today the API returns 500 for the first two and 201 for DEF-05 | Confirm with the API owner |
-| Docker environment on Linux | Checked on Windows only | DK-01 to DK-11 |
+| Docker environment on a Linux computer | Checked on Windows, and in a Linux container with a Linux folder and another user ID | DK-01 to DK-11 |
 | Postman collection | Not created yet | PM-01 to PM-11 |
 | Field types in history events | The live check covered field presence and nulls. The published schema cannot confirm the types (DEF-04) | CTR-05 checks them explicitly |
-| CI workflows, including report publishing after a failure | Not written yet. Report generation after a failed test was confirmed locally only | AC-13, CI-01 to CI-04 |
+| CI workflows, including report publishing after a failure | Run locally with an emulator only | AC-13, CI-01 to CI-04 |
 | Separate results directory for each suite | Design choice, not tried yet | Verify when the suites exist |
 | Stability of the finished suite | It does not exist yet | AC-07 |
 
@@ -739,7 +740,6 @@ the API's behaviour.
 |---|---|---|
 | OBS-02 | Is accepting other JSON types a defect? | No; record as leniency |
 | OBS-03 | Is ignoring unknown fields a defect? | No; common API behaviour |
-| API in CI | Prebuilt jar, or read access to the API repository? | Decide in the CI phase |
 
 No test asserts an undecided behaviour.
 

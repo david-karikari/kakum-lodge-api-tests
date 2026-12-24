@@ -1,0 +1,15 @@
+# The merge gate: every test must pass.
+name: Required tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  required:
+    name: Required
+    uses: ./.github/workflows/run-tests.yml
