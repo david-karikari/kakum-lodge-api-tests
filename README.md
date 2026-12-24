@@ -3,7 +3,7 @@
 Black-box tests for the Kakum Lodge booking API. The suite talks to a running API over HTTP and does not use any of
 the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 
-**Status:** the cabin tests are in place. Booking, retry-safety and conflict tests follow.
+**Status:** the cabin, booking and booking history tests are in place. Retry-safety and conflict tests follow.
 
 ## Requirements
 
@@ -21,6 +21,7 @@ the settings.
 | Compile without running tests | `.\mvnw.cmd test-compile` | `./mvnw test-compile` |
 | **Run the required tests** | `.\mvnw.cmd test` | `./mvnw test` |
 | Run one class | `.\mvnw.cmd test "-Dtest=GetCabinTest"` | `./mvnw test -Dtest=GetCabinTest` |
+| Run one group, such as `cabins`, `bookings` or `history` | `.\mvnw.cmd test "-Dgroups=bookings"` | `./mvnw test -Dgroups=bookings` |
 | Run the known-defect tests | `.\mvnw.cmd test -Pknown-defects` | `./mvnw test -Pknown-defects` |
 
 - **The known-defect tests fail on purpose.** They assert the correct result for defects that the API still has (TESTPLAN.md

@@ -21,8 +21,13 @@ public final class TestRequests {
         return new CabinRequest("Test cabin " + UUID.randomUUID(), 4, new BigDecimal("120.50"));
     }
 
-    /** The standard stay, with invented guest details. */
+    /** The standard stay for two guests, with a unique invented guest name. */
+    public static BookingRequest booking(long cabinId) {
+        return booking(cabinId, 2);
+    }
+
     public static BookingRequest booking(long cabinId, int guests) {
-        return new BookingRequest(cabinId, CHECK_IN, CHECK_OUT, guests, "Ama Mensah", "+233 20 000 0000");
+        return new BookingRequest(cabinId, CHECK_IN, CHECK_OUT, guests, "Ama Mensah " + UUID.randomUUID(),
+                "+233 20 000 0000");
     }
 }

@@ -70,6 +70,13 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
         return id;
     }
 
+    /** An ID that belongs to no active booking: one that was just created and cancelled. */
+    public long cancelledBookingId() {
+        long id = existingBooking(TestRequests.booking(existingCabin(TestRequests.cabin())));
+        bookings.cancel(id).then().statusCode(204);
+        return id;
+    }
+
     @Override
     public void beforeEach(ExtensionContext context) {
         String problem = context.getRoot().getStore(ExtensionContext.Namespace.create(TestLodge.class))
@@ -79,12 +86,12 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
         }
     }
 
-    /** Deletes newest first, so bookings go before their cabin. JUnit keeps the test's own failure as the main one. */
+    /** JUnit keeps the test's own failure as the main one. */
     @Override
     public void afterEach(ExtensionContext context) {
         List<String> problems = new ArrayList<>();
         while (!created.isEmpty()) {
-            String url = created.pop();
+            String url = created.removeFirst();
             try {
                 int status = given().spec(plain).delete(url).statusCode();
                 // 404: the test already deleted it.
@@ -104,7 +111,13 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
                                    FilterContext context) {
         Response response = context.next(request, expected);
         if (response.statusCode() == 201) {
-            created.push(request.getURI() + "/" + response.path("id"));
+            String url = request.getURI() + "/" + response.path("id");
+            // A cabin can only be deleted after its bookings, so bookings go to the front.
+            if (url.contains("/bookings/")) {
+                created.addFirst(url);
+            } else {
+                created.addLast(url);
+            }
         }
         return response;
     }

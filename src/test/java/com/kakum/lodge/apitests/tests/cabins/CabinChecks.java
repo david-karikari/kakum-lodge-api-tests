@@ -1,9 +1,10 @@
 package com.kakum.lodge.apitests.tests.cabins;
 
+import static com.kakum.lodge.apitests.tests.JsonValueChecks.assertMoney;
+import static com.kakum.lodge.apitests.tests.JsonValueChecks.assertWholeNumber;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kakum.lodge.apitests.model.CabinRequest;
-import java.math.BigDecimal;
 import java.util.Map;
 
 /** Checks shared by the cabin tests. */
@@ -19,16 +20,5 @@ final class CabinChecks {
         assertThat(cabin.get("name")).as("name").isEqualTo(expected.name());
         assertWholeNumber(cabin.get("sleeps"), expected.sleeps());
         assertMoney(cabin.get("nightlyRate"), expected.nightlyRate());
-    }
-
-    static void assertWholeNumber(Object actual, long expected) {
-        assertThat(actual).isInstanceOfAny(Integer.class, Long.class);
-        assertThat(((Number) actual).longValue()).isEqualTo(expected);
-    }
-
-    /** Compares amounts, so 100 and 100.00 are equal. */
-    static void assertMoney(Object actual, BigDecimal expected) {
-        assertThat(actual).isInstanceOf(Number.class);
-        assertThat(new BigDecimal(actual.toString())).isEqualByComparingTo(expected);
     }
 }

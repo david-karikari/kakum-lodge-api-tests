@@ -5,8 +5,8 @@ import static com.kakum.lodge.apitests.client.ResponseSpecifications.json;
 import static com.kakum.lodge.apitests.data.TestRequests.CHECK_IN;
 import static com.kakum.lodge.apitests.data.TestRequests.CHECK_OUT;
 import static com.kakum.lodge.apitests.data.TestRequests.NIGHTS;
-import static com.kakum.lodge.apitests.tests.cabins.CabinChecks.assertMoney;
-import static com.kakum.lodge.apitests.tests.cabins.CabinChecks.assertWholeNumber;
+import static com.kakum.lodge.apitests.tests.JsonValueChecks.assertMoney;
+import static com.kakum.lodge.apitests.tests.JsonValueChecks.assertWholeNumber;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
