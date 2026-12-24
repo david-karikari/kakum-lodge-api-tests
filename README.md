@@ -3,7 +3,7 @@
 Black-box tests for the Kakum Lodge booking API. The suite talks to a running API over HTTP and does not use any of
 the API's code. What is tested, and why, is in [TESTPLAN.md](TESTPLAN.md).
 
-**Status:** all scenarios in the test plan are automated, reported with Allure and run in Docker. CI follows.
+**Status:** all scenarios in the test plan are automated, reported with Allure, and run in Docker and GitHub Actions.
 
 ## Requirements
 
@@ -163,6 +163,42 @@ Every run deletes the previous ones first.
 | A rare "Connect to host.docker.internal timed out" | Docker Desktop sometimes loses a connection to your computer. Use the isolated environment |
 | "Cannot write to /reports" | On Linux, create `target/docker` and run the container with your own user ID, as shown above |
 
+## GitHub Actions
+
+GitHub runs the tests on every push to any branch and on every pull request.
+
+| Workflow | Runs | Expected result |
+|---|---|---|
+| [Required tests](.github/workflows/required-tests.yml) | Every required test | Green. Any failed test makes it red |
+| [Known defects](.github/workflows/known-defects.yml) | Only the known-defect tests | Red until the API is fixed. Does not mean that a change broke something |
+
+Both use [run-tests.yml](.github/workflows/run-tests.yml). It downloads the `main` branch of the public API repository, builds the
+API unchanged, and starts it with an empty database using `compose.yaml`, as described under [Docker](#docker). The tests start
+once the API answers. If it does not within three minutes, the workflow fails and shows the API's log.
+
+**Reports.** Open the run under **Actions** and scroll down to **Artifacts**. They are kept for 14 days, also when tests fail.
+
+| Artifact | Contents |
+|---|---|
+| `allure-report` | The report. Unzip it and open `index.html` |
+| `allure-results` | The data behind the report |
+| `surefire-reports` | Maven's own test reports |
+
+**When a run fails**, open the failed step:
+
+| Failed step | Meaning |
+|---|---|
+| Build the API, or Build the test image | A download or the compilation failed |
+| Start the database and the API | The API did not start. See the step "Show the logs of the API and the database" |
+| Run the tests | A test failed. The `allure-report` shows its requests and responses |
+| Upload ... | A report is missing |
+
+**Settings.** No secrets are needed. To stop a pull request with failing tests from being merged, add a rule for `main` under
+**Settings > Rules** that requires the check `Required / API tests`. Do not require the known-defects check.
+
+**The tested version of the API** is the latest one on its `main` branch, so a change there can change the results. The step
+"Build the API" shows the exact commit. If the API's version number changes, update `API_JAR` in `run-tests.yml`.
+
 ## Configuration
 
 Each setting is read from a system property, then an environment variable, then
@@ -185,6 +221,7 @@ API's own default, 8080, is normally used for development. Do not commit credent
 |---|---|
 | `pom.xml` | Dependencies and plugins, all with fixed versions |
 | `Dockerfile`, `compose.yaml`, `docker/` | The test image and the isolated environment |
+| `.github/workflows` | The GitHub Actions workflows |
 | `src/test/java/.../config` | Reads and checks the settings, and chooses the random order |
 | `src/test/java/.../client` | REST Assured setup, API clients and shared response checks |
 | `src/test/java/.../contract` | Checks responses against the OpenAPI schemas that the running API publishes |
@@ -199,3 +236,5 @@ All code is under `src/test`, because the project ships no application.
 ## API version
 
 The test plan's results were recorded against API version 1.2.0, local commit `6cfc0ab` of the API project.
+GitHub Actions tests the `main` branch of the public repository `david-karikari/kakum-lodge`. On 2026-12-24 it had the same
+source code.
