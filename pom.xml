@@ -37,6 +37,9 @@
         -->
         <excludedGroups>known-defect,short-ttl</excludedGroups>
 
+        <!-- A run that finds no tests must not look like a pass. Only the image build, which has no API, turns this off. -->
+        <failIfNoTests>true</failIfNoTests>
+
         <!-- Last resort, in seconds: stops a run that hangs, and fails the build. -->
         <surefire.timeout>900</surefire.timeout>
     </properties>
@@ -168,8 +171,6 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
                 <configuration>
-                    <!-- A run that finds no tests must not look like a pass. -->
-                    <failIfNoTests>true</failIfNoTests>
                     <!-- The random order starts from this one, so a seed gives the same order on every system. -->
                     <runOrder>alphabetical</runOrder>
                     <systemPropertyVariables>
@@ -184,6 +185,8 @@
                 <version>${allure-maven.version}</version>
                 <configuration>
                     <reportVersion>${allure-report.version}</reportVersion>
+                    <!-- One file, which can be opened without a web server and is easy to share. -->
+                    <singleFile>true</singleFile>
                 </configuration>
             </plugin>
         </plugins>

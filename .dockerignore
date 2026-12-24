@@ -1,0 +1,7 @@
+# Only what the image needs. Everything else stays out, including .git, build output and local settings.
+*
+!.mvn
+!docker/run-tests.sh
+!mvnw
+!pom.xml
+!src
