@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kakum.lodge.apitests.contract.ApiContract;
 import com.kakum.lodge.apitests.data.TestLodge;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @Tag("contract")
+@Epic("API contract")
+@Feature("Contract validation")
+@Story("Published contract")
 @DisplayName("GET /v3/api-docs")
 class OpenApiDocumentTest {
 
@@ -34,6 +42,7 @@ class OpenApiDocumentTest {
     final TestLodge lodge = new TestLodge();
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CTR-01: documents all 12 operations and their statuses")
     void documentsEveryOperation() {
         // When

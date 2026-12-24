@@ -14,6 +14,11 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +29,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("bookings")
+@Epic("Bookings")
+@Feature("Booking management")
+@Story("Update a booking")
 @DisplayName("PUT /bookings/{id}")
 class UpdateBookingTest {
 
@@ -86,6 +94,7 @@ class UpdateBookingTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-17: returns 404 when there is no active booking")
     void rejectsUnknownBooking() {
         // Given
@@ -100,6 +109,7 @@ class UpdateBookingTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-17: returns 404 for a move to an unknown cabin and changes nothing")
     void rejectsMoveToUnknownCabin() {
         // Given

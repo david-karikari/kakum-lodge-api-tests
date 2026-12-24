@@ -6,6 +6,11 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.Map;
 import java.util.function.Function;
@@ -22,6 +27,9 @@ import org.junit.jupiter.params.provider.MethodSource;
  * database, which cannot be caused reliably over HTTP.
  */
 @Tag("contract")
+@Epic("API contract")
+@Feature("Contract validation")
+@Story("Error responses")
 @DisplayName("CTR-03: documented errors match the contract")
 class ErrorContractTest {
 
@@ -66,6 +74,7 @@ class ErrorContractTest {
 
     @ParameterizedTest
     @MethodSource("documentedErrors")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Returns the documented error")
     void errorMatchesContract(String operation, int status, Function<TestLodge, Response> request) {
         // When

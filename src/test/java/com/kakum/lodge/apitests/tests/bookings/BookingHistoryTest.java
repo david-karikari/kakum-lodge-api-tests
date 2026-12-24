@@ -13,6 +13,10 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import java.time.Instant;
 import java.util.List;
@@ -26,6 +30,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 @Tag("bookings")
 @Tag("history")
+@Epic("Bookings")
+@Feature("Booking history")
 @DisplayName("GET /bookings/{id}/history")
 class BookingHistoryTest {
 
@@ -57,6 +63,7 @@ class BookingHistoryTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("HIS-01: lists creation, update and cancellation, oldest first")
     void listsEveryChangeInOrder() {
         // Given

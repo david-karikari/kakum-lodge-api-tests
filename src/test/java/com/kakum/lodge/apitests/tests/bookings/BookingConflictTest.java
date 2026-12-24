@@ -13,6 +13,11 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +31,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 /** Every test starts with one booking, from 2030-06-10 to 2030-06-15. */
 @Tag("bookings")
 @Tag("conflict")
+@Epic("Bookings")
+@Feature("Conflict prevention")
+@Story("Overlapping stays")
 @DisplayName("Booking conflicts")
 class BookingConflictTest {
 
@@ -45,6 +53,7 @@ class BookingConflictTest {
     @ParameterizedTest
     @Tag("smoke")
     @CsvSource({"2030-06-08, 2030-06-11", "2030-06-14, 2030-06-16"})
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CON-02: rejects a stay that overlaps the start or the end by one night")
     void rejectsPartialOverlap(String checkIn, String checkOut) {
         // When
@@ -60,6 +69,7 @@ class BookingConflictTest {
             "CON-01 identical, 2030-06-10, 2030-06-15",
             "CON-03 enclosing, 2030-06-08, 2030-06-17",
             "CON-04 inside, 2030-06-11, 2030-06-13"})
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Rejects a stay that is identical, enclosing or inside")
     void rejectsCompleteOverlap(String scenario, String checkIn, String checkOut) {
         // When
@@ -74,6 +84,7 @@ class BookingConflictTest {
     @CsvSource({
             "CON-05 ends on the check-in day, 2030-06-08, 2030-06-10",
             "CON-06 starts on the check-out day, 2030-06-15, 2030-06-17"})
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Accepts a stay directly before or after")
     void acceptsAdjacentStay(String scenario, String checkIn, String checkOut) {
         // Given
@@ -90,6 +101,7 @@ class BookingConflictTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CON-07: accepts the same dates in another cabin")
     void acceptsSameDatesInAnotherCabin() {
         // Given
@@ -105,6 +117,7 @@ class BookingConflictTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CON-09: rejects moving another booking into the stay, and changes neither")
     void rejectsUpdateToConflictingDates() {
         // Given

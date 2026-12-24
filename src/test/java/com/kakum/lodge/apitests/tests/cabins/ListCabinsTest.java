@@ -7,6 +7,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @Tag("cabins")
+@Epic("Cabins")
+@Feature("Cabin management")
+@Story("List cabins")
 @DisplayName("GET /cabins")
 class ListCabinsTest {
 
@@ -23,6 +31,7 @@ class ListCabinsTest {
 
     @Test
     @Tag("smoke")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CAB-01: lists every cabin in ascending ID order")
     void listsCabinsInIdOrder() {
         // Given

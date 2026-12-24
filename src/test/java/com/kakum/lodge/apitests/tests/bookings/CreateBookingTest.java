@@ -13,6 +13,11 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -25,6 +30,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("bookings")
+@Epic("Bookings")
+@Feature("Booking management")
+@Story("Create a booking")
 @DisplayName("POST /bookings")
 class CreateBookingTest {
 
@@ -33,6 +41,7 @@ class CreateBookingTest {
 
     @Test
     @Tag("smoke")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-07: creates a priced booking that its Location returns")
     void createsBooking() {
         // Given
@@ -87,6 +96,7 @@ class CreateBookingTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-08: names every missing field when the body is empty")
     void rejectsEmptyBody() {
         // When
@@ -104,6 +114,7 @@ class CreateBookingTest {
 
     @ParameterizedTest
     @MethodSource(InvalidBookings.ONE_FAULT)
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-09, 11, 12, 13 and CON-08: names the invalid field and creates nothing")
     void rejectsInvalidValue(UnaryOperator<BookingRequest> change, String field) {
         // Given
@@ -118,6 +129,7 @@ class CreateBookingTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-10: returns 404 for an unknown cabin and creates nothing")
     void rejectsUnknownCabin() {
         // Given

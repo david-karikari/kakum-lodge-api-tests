@@ -16,6 +16,11 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.Collections;
 import java.util.List;
@@ -36,6 +41,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Tag("concurrency")
 @Isolated
 @Timeout(value = 3, unit = TimeUnit.MINUTES)
+@Epic("Bookings")
+@Story("Simultaneous requests")
 @DisplayName("Simultaneous POST /bookings")
 class ConcurrentBookingTest {
 
@@ -54,6 +61,8 @@ class ConcurrentBookingTest {
     @ParameterizedTest(name = "round {0}")
     @Tag("idempotency")
     @MethodSource("rounds")
+    @Feature("Idempotency")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("IDM-11: simultaneous identical requests with one key create one booking")
     void createsOneBookingForOneKey(int round) throws Exception {
         // Given
@@ -82,6 +91,8 @@ class ConcurrentBookingTest {
     @ParameterizedTest(name = "round {0}")
     @Tag("conflict")
     @MethodSource("rounds")
+    @Feature("Conflict prevention")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CON-11: only one of many simultaneous overlapping requests succeeds")
     void acceptsOneOfManyOverlappingRequests(int round) throws Exception {
         // Given: stays that start on different days and share the last nights

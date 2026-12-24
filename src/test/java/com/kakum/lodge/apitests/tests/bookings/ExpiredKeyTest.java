@@ -9,6 +9,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +27,9 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @Tag("bookings")
 @Tag("idempotency")
 @Tag("short-ttl")
+@Epic("Bookings")
+@Feature("Idempotency")
+@Story("Expired keys")
 @DisplayName("Expiry of an Idempotency-Key")
 class ExpiredKeyTest {
 
@@ -32,6 +40,7 @@ class ExpiredKeyTest {
     final TestLodge lodge = new TestLodge();
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("IDM-12: creates a new booking once the key has expired")
     void createsNewBookingAfterExpiry() throws InterruptedException {
         // Given

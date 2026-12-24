@@ -13,6 +13,11 @@ import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -20,6 +25,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @Tag("bookings")
+@Epic("Bookings")
+@Feature("Booking management")
+@Story("Cancel a booking")
 @DisplayName("DELETE /bookings/{id}")
 class CancelBookingTest {
 
@@ -27,6 +35,7 @@ class CancelBookingTest {
     final TestLodge lodge = new TestLodge();
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-19: cancels a booking, which is then no longer active")
     void cancelsBooking() {
         // Given
@@ -85,6 +94,7 @@ class CancelBookingTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("BKG-21: frees the dates for a new booking")
     void freesDates() {
         // Given

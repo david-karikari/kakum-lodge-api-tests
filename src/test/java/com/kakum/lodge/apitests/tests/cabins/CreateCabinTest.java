@@ -10,6 +10,11 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import java.util.stream.Stream;
@@ -22,6 +27,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("cabins")
+@Epic("Cabins")
+@Feature("Cabin management")
+@Story("Create a cabin")
 @DisplayName("POST /cabins")
 class CreateCabinTest {
 
@@ -30,6 +38,7 @@ class CreateCabinTest {
 
     @Test
     @Tag("smoke")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CAB-05: creates a cabin that its Location returns")
     void createsCabin() {
         // Given
@@ -60,6 +69,7 @@ class CreateCabinTest {
 
     @ParameterizedTest
     @MethodSource("validBoundaries")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CAB-05: accepts the smallest and longest valid values")
     void acceptsValidBoundaries(CabinRequest request) {
         // When
@@ -71,6 +81,7 @@ class CreateCabinTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("CAB-06: names every missing field when the body is empty")
     void rejectsEmptyBody() {
         // When

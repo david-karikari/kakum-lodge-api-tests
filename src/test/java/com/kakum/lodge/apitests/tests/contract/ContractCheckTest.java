@@ -6,6 +6,9 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import com.kakum.lodge.apitests.contract.ApiContract;
 import com.kakum.lodge.apitests.data.TestLodge;
 import com.kakum.lodge.apitests.data.TestRequests;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +26,9 @@ import tools.jackson.databind.node.ObjectNode;
  * that silently stopped working would look like a perfect API.
  */
 @Tag("contract")
+@Epic("API contract")
+@Feature("Contract validation")
+@Story("The check itself")
 @DisplayName("The contract check")
 class ContractCheckTest {
 
