@@ -6,6 +6,7 @@ import com.kakum.lodge.apitests.client.BookingClient;
 import com.kakum.lodge.apitests.client.CabinClient;
 import com.kakum.lodge.apitests.client.RequestSpecifications;
 import com.kakum.lodge.apitests.config.ApiTestConfig;
+import com.kakum.lodge.apitests.contract.ApiContract;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
 import io.restassured.filter.Filter;
@@ -30,17 +31,18 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  */
 public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
 
-    private static final String READINESS_PATH = "/v3/api-docs";
+    private static final String CONTRACT_PATH = "/v3/api-docs";
 
     private final ApiTestConfig config = ApiTestConfig.load();
     private final RequestSpecification plain = RequestSpecifications.json(config);
     private final Deque<String> created = new ConcurrentLinkedDeque<>();
+    private final RequestSpecification recorded;
     private final CabinClient cabins;
     private final BookingClient bookings;
 
     public TestLodge() {
         Filter recorder = this::recordCreated;
-        RequestSpecification recorded = given().spec(plain).filter(recorder);
+        recorded = given().spec(plain).filter(recorder);
         cabins = new CabinClient(recorded);
         bookings = new BookingClient(recorded);
     }
@@ -51,6 +53,16 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
 
     public BookingClient bookings() {
         return bookings;
+    }
+
+    /** For requests that the clients do not offer, such as an unsupported method. */
+    public RequestSpecification request() {
+        return given().spec(recorded);
+    }
+
+    /** The contract that the running API publishes. */
+    public ApiContract contract() {
+        return ApiContract.parse(request().get(CONTRACT_PATH).then().statusCode(200).extract().asString());
     }
 
     /** Creates a cabin that the test needs, and returns its ID. */
@@ -80,7 +92,7 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
     @Override
     public void beforeEach(ExtensionContext context) {
         String problem = context.getRoot().getStore(ExtensionContext.Namespace.create(TestLodge.class))
-                .getOrComputeIfAbsent(READINESS_PATH, path -> readinessProblem(), String.class);
+                .getOrComputeIfAbsent(CONTRACT_PATH, path -> readinessProblem(), String.class);
         if (!problem.isEmpty()) {
             throw new IllegalStateException(problem);
         }
@@ -129,7 +141,7 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
     private String readinessProblem() {
         String found;
         try {
-            int status = given().spec(plain).get(READINESS_PATH).statusCode();
+            int status = given().spec(plain).get(CONTRACT_PATH).statusCode();
             if (status == 200) {
                 return "";
             }
@@ -138,7 +150,7 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
             // REST Assured throws undeclared checked exceptions, such as ConnectException.
             found = e.toString();
         }
-        return "The API is not ready at " + config.baseUrl() + READINESS_PATH + " (" + found
+        return "The API is not ready at " + config.baseUrl() + CONTRACT_PATH + " (" + found
                 + "). Start it, or set API_BASE_URL; see README.md.";
     }
 }
