@@ -1,0 +1,25 @@
+[
+  {
+    "name": "API not reachable, or no response in time",
+    "messageRegex": "(?s).*(API is not ready|failed to respond|timed out|Connection (refused|reset)|No response within).*"
+  },
+  {
+    "name": "Data left behind after a test",
+    "messageRegex": "(?s).*Cleanup failed.*"
+  },
+  {
+    "name": "Response does not match the published contract",
+    "matchedStatuses": ["failed"],
+    "messageRegex": "(?s).*contract violations in.*"
+  },
+  {
+    "name": "Unexpected API result",
+    "matchedStatuses": ["failed"],
+    "messageRegex": "(?s)(?!.*(contract violations in|Cleanup failed|timed out|failed to respond|No response within)).*"
+  },
+  {
+    "name": "Error in a test or its setup",
+    "matchedStatuses": ["broken"],
+    "messageRegex": "(?s)(?!.*(API is not ready|Cleanup failed|failed to respond|timed out|Connection (refused|reset))).*"
+  }
+]

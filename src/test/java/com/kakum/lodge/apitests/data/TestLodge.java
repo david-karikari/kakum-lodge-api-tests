@@ -9,6 +9,8 @@ import com.kakum.lodge.apitests.config.ApiTestConfig;
 import com.kakum.lodge.apitests.contract.ApiContract;
 import com.kakum.lodge.apitests.model.BookingRequest;
 import com.kakum.lodge.apitests.model.CabinRequest;
+import com.kakum.lodge.apitests.report.RunDetails;
+import io.qameta.allure.Allure;
 import io.restassured.filter.Filter;
 import io.restassured.filter.FilterContext;
 import io.restassured.response.Response;
@@ -18,6 +20,7 @@ import io.restassured.specification.RequestSpecification;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -95,7 +98,9 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
     @Override
     public void beforeEach(ExtensionContext context) {
         String problem = context.getRoot().getStore(ExtensionContext.Namespace.create(TestLodge.class))
-                .getOrComputeIfAbsent(CONTRACT_PATH, path -> readinessProblem(), String.class);
+                .getOrComputeIfAbsent(CONTRACT_PATH, path -> Allure.step("Check that the API is ready", step -> {
+                    return readinessProblem();
+                }), String.class);
         if (!problem.isEmpty()) {
             IllegalStateException notReady = new IllegalStateException(problem);
             // Every test fails with this message. A stack trace for each would only bury it.
@@ -108,6 +113,15 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
     @Override
     public void afterEach(ExtensionContext context) {
         List<String> problems = new ArrayList<>(unconfirmed);
+        if (!created.isEmpty()) {
+            Allure.step("Delete the test data", () -> deleteCreated(problems));
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("Cleanup failed: " + String.join("; ", problems));
+        }
+    }
+
+    private void deleteCreated(List<String> problems) {
         while (!created.isEmpty()) {
             String url = created.removeFirst();
             try {
@@ -124,9 +138,6 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
             } catch (Exception e) {
                 problems.add(url + " failed: " + e);
             }
-        }
-        if (!problems.isEmpty()) {
-            throw new IllegalStateException("Cleanup failed: " + String.join("; ", problems));
         }
     }
 
@@ -169,11 +180,16 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
     private String readinessProblem() {
         String found;
         try {
-            int status = given().spec(plain).get(CONTRACT_PATH).statusCode();
-            if (status == 200) {
+            Response contract = given().spec(plain).get(CONTRACT_PATH);
+            if (contract.statusCode() == 200) {
+                RunDetails.write(Map.of(
+                        "API address", config.baseUrl().toString(),
+                        "API version", String.valueOf(contract.<Object>path("info.version")),
+                        "Java version", System.getProperty("java.version"),
+                        "Random order seed", System.getProperty("junit.jupiter.execution.order.random.seed", "")));
                 return "";
             }
-            found = "status " + status;
+            found = "status " + contract.statusCode();
         } catch (Exception e) {
             // REST Assured throws undeclared checked exceptions, such as ConnectException.
             found = e.toString();

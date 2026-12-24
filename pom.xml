@@ -21,6 +21,15 @@
         <rest-assured.version>6.0.1</rest-assured.version>
         <assertj.version>3.27.7</assertj.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
+        <!-- Allure 3 is built for JUnit 6, so the Allure libraries and plugin stay on version 2. -->
+        <allure.version>2.35.6</allure.version>
+        <allure-maven.version>2.18.0</allure-maven.version>
+        <allure-report.version>2.36.0</allure-report.version>
+
+        <!-- Each profile has its own results and report, so that known defects never mix with the required tests. -->
+        <report.suffix/>
+        <allure.results.directory>${project.build.directory}/allure-results${report.suffix}</allure.results.directory>
+        <allure.report.directory>${project.build.directory}/allure-report${report.suffix}</allure.report.directory>
 
         <!--
             known-defect: confirmed API defects, which fail by design. Run with -Pknown-defects.
@@ -39,6 +48,13 @@
                 <groupId>org.junit</groupId>
                 <artifactId>junit-bom</artifactId>
                 <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-bom</artifactId>
+                <version>${allure.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -76,6 +92,17 @@
             <version>${json-schema-validator.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- Allure's JUnit 5 support. "allure-junit5" is its old name. -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -109,6 +136,30 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <!-- Every run starts without old results, also when "clean" is not used or the code does not compile. -->
+            <plugin>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>remove-old-report</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${allure.results.directory}</directory>
+                                </fileset>
+                                <fileset>
+                                    <directory>${allure.report.directory}</directory>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
@@ -121,6 +172,18 @@
                     <failIfNoTests>true</failIfNoTests>
                     <!-- The random order starts from this one, so a seed gives the same order on every system. -->
                     <runOrder>alphabetical</runOrder>
+                    <systemPropertyVariables>
+                        <allure.results.directory>${allure.results.directory}</allure.results.directory>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <!-- Creates the HTML report: allure:report or allure:serve. Downloads the report generator to .allure. -->
+            <plugin>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-maven</artifactId>
+                <version>${allure-maven.version}</version>
+                <configuration>
+                    <reportVersion>${allure-report.version}</reportVersion>
                 </configuration>
             </plugin>
         </plugins>
@@ -131,6 +194,7 @@
             <id>known-defects</id>
             <properties>
                 <groups>known-defect</groups>
+                <report.suffix>-known-defects</report.suffix>
                 <excludedGroups/>
             </properties>
         </profile>
@@ -138,6 +202,7 @@
             <id>short-ttl</id>
             <properties>
                 <groups>short-ttl</groups>
+                <report.suffix>-short-ttl</report.suffix>
                 <excludedGroups/>
             </properties>
         </profile>
