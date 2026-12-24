@@ -172,7 +172,7 @@ GitHub runs the tests on every push to any branch and on every pull request.
 | [Required tests](.github/workflows/required-tests.yml) | Every required test | Green. Any failed test makes it red |
 | [Known defects](.github/workflows/known-defects.yml) | Only the known-defect tests | Red until the API is fixed. Does not mean that a change broke something |
 
-Both use [run-tests.yml](.github/workflows/run-tests.yml). It downloads a fixed commit of the public API repository, builds the
+Both use [run-tests.yml](.github/workflows/run-tests.yml). It downloads the `main` branch of the public API repository, builds the
 API unchanged, and starts it with an empty database using `compose.yaml`, as described under [Docker](#docker). The tests start
 once the API answers. If it does not within three minutes, the workflow fails and shows the API's log.
 
@@ -196,7 +196,8 @@ once the API answers. If it does not within three minutes, the workflow fails an
 **Settings.** No secrets are needed. To stop a pull request with failing tests from being merged, add a rule for `main` under
 **Settings > Rules** that requires the check `Required / API tests`. Do not require the known-defects check.
 
-**Testing another version of the API:** change `API_COMMIT` in `run-tests.yml`, and `API_JAR` if the version number changed.
+**The tested version of the API** is the latest one on its `main` branch, so a change there can change the results. The step
+"Build the API" shows the exact commit. If the API's version number changes, update `API_JAR` in `run-tests.yml`.
 
 ## Configuration
 
@@ -235,4 +236,5 @@ All code is under `src/test`, because the project ships no application.
 ## API version
 
 The test plan's results were recorded against API version 1.2.0, local commit `6cfc0ab` of the API project.
-GitHub Actions tests commit `cbdc39f` of the public repository `david-karikari/kakum-lodge`, which has the same source code.
+GitHub Actions tests the `main` branch of the public repository `david-karikari/kakum-lodge`. On 2026-12-24 it had the same
+source code.

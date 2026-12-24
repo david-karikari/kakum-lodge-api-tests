@@ -689,7 +689,7 @@ Desktop/
 makes "the API is unchanged" harder to show.
 
 With separate repositories, CI needs the API's jar or read access to its code. It builds the
-jar from a fixed commit of the public repository `david-karikari/kakum-lodge`, whose source code is identical.
+jar from the `main` branch of the public repository `david-karikari/kakum-lodge`. On 2026-12-24 its source code was identical.
 
 ## 20. Evidence register
 
