@@ -61,5 +61,5 @@ the folder again from its first request.
   not affected.
 - Simultaneous requests and key expiry are not covered. Postman sends requests one at a time; the automated suite covers
   these.
-- The known defects in TESTPLAN.md section 14 have no requests here.
+- The defects in TESTPLAN.md section 14 have no requests here. The automated suite covers them.
 - The IDs in the saved examples come from one test run. Yours will differ.

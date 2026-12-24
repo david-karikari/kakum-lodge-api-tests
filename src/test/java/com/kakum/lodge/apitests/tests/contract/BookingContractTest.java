@@ -122,7 +122,7 @@ class BookingContractTest {
         lodge.contract().assertMatches(response, "DELETE /bookings/{id}", 204);
     }
 
-    /** The published history schema is wrong (DEF-04), so everything it should say is checked here by hand. */
+    /** The published schema requires no fields (GAP-01), so the structure of history is checked here by hand. */
     @Test
     @Tag("history")
     @DisplayName("CTR-05: GET /bookings/{id}/history")

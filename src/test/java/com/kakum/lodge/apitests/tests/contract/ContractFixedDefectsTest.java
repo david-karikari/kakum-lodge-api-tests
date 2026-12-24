@@ -12,25 +12,21 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-/**
- * Asserts the correct result for confirmed API defects, so these tests fail until the API is fixed. See TESTPLAN.md
- * section 14.1. Run with {@code -Pknown-defects}.
- */
+/** Checks that defects which were fixed in the API do not return. TESTPLAN.md section 14.1 describes them. */
 @Tag("contract")
-@Tag("known-defect")
 @Epic("API contract")
 @Feature("Contract validation")
-@Story("Known defects")
-@DisplayName("Known contract defects")
-class ContractKnownDefectsTest {
+@Story("Fixed defects")
+@DisplayName("Fixed contract defects")
+class ContractFixedDefectsTest {
 
     @RegisterExtension
     final TestLodge lodge = new TestLodge();
 
     @Test
     @DisplayName("DEF-04: booking history matches its published schema")
-    @Description("Known defect. The published schema requires \"before\" and \"after\" to be null and a booking at the "
-            + "same time, so no real response matches it.")
+    @Description("Fixed defect. The published schema required \"before\" and \"after\" to be null and a booking at the "
+            + "same time, so no real response matched it.")
     void historyMatchesPublishedSchema() {
         // Given
         long id = lodge.existingBooking(TestRequests.booking(lodge.existingCabin(TestRequests.cabin())));

@@ -149,7 +149,7 @@ knows only its HTTP contract.
 
 ```
 kakum-lodge-api-tests/
-├── .github/workflows/                       required and known-defects workflows
+├── .github/workflows/                       workflow that runs the required tests
 ├── .mvn/wrapper/maven-wrapper.properties    pins Maven 3.10.1
 ├── docker/run-tests.sh                      runs the tests in the container and saves the reports
 ├── postman/                                 collection and environment
@@ -417,13 +417,16 @@ non-empty text, but their wording is not checked, because it is not a documented
 | CTR-02 | Validate cabin, booking and availability responses | Match the schema and the required fields | P1 |
 | CTR-03 | Validate documented error responses (400, 404, 409) | Match `ApiError` and the required fields | P1 |
 | CTR-04 | Validate undocumented error responses (405, 406, 415) | Same `ApiError` structure | P2 |
-| CTR-05 | Check history events with explicit assertions | All required fields present, with correct types and nulls. This gates the build; only the schema check itself is affected by DEF-04 | P2 |
+| CTR-05 | Check history events with explicit assertions | All required fields present, with correct types and nulls. The published schema requires no fields (GAP-01) | P2 |
 
-## 14. Known defects and risks
+## 14. Defects and risks
 
-### 14.1 Confirmed defects
+### 14.1 Fixed defects
 
-These contradict the API's own documentation. The actual results were confirmed live. The expected `400` for DEF-01,
+**All five defects are fixed** in the API since 2026-12-24 (commit `9e5fb42` on its `main` branch). There are no known defects
+at the moment. The table describes the API before the fix.
+
+These contradicted the API's own documentation. The actual results were confirmed live. The expected `400` for DEF-01,
 DEF-02 and DEF-05 is **derived**: the API documents `400` for an invalid body and does not document `500`, and its schema
 declares the DEF-05 fields as integers. DEF-05 was first recorded as OBS-01; the repository owner classified it as a defect
 on 2026-12-23.
@@ -440,9 +443,13 @@ DEF-03 is a documentation defect. It is recorded here and has no automated test.
 
 **How known defects are tested**
 
-1. DEF-01, DEF-02, DEF-04 and DEF-05 each get a test that asserts the **correct** result. The test fails while the defect exists.
-2. These tests carry the `known-defect` tag and are **not part of the required suite**. They have their own command and
-   their own CI workflow.
+The tests of DEF-01, DEF-02, DEF-04 and DEF-05 followed these rules until the fix and are now in the required suite. The rules
+apply again if a new defect is confirmed.
+
+1. Each defect that can be tested gets a test that asserts the **correct** result. The test fails while the defect exists.
+2. These tests carry the `known-defect` tag and are **not part of the required suite**. They have their own command,
+   `-Pknown-defects`, and their own CI workflow. The workflow was removed with the last defect, because a run without tests
+   fails.
 3. That workflow is allowed to be red. Its failure is shown as a failure and is never converted to a pass, a skip or a
    warning.
 4. No test may be disabled, skipped by an assumption, retried until it passes, or written to expect the wrong result.
@@ -485,7 +492,7 @@ are recorded, not asserted.
 | Smoke | CAB-01, CAB-02, CAB-05, BKG-01, BKG-05, BKG-07, IDM-01, CON-02 | **Yes** | First, to fail fast |
 | Regression | Every test except `concurrency`, `known-defect` and `short-ttl` | **Yes** | Every change |
 | Concurrency | IDM-11 and CON-11, one at a time | **Yes** | Every change, after regression |
-| Known defects | DEF-01, DEF-02, DEF-04 and DEF-05 | No; reported separately | Every change, in its own workflow |
+| Known defects | None at the moment | No; reported separately | Every change while there are any, in its own workflow |
 | Short key lifetime | IDM-12, against a second instance | No; P3 | On request |
 
 - **The regression suite is defined by exclusion.** A new test, or one with a missing tag, is included automatically and
@@ -513,8 +520,7 @@ are recorded, not asserted.
 
 ## 17. CI/CD strategy
 
-Two GitHub Actions workflows run this strategy. Publishing them is the repository owner's decision. They were run locally with a
-GitHub Actions emulator; their behaviour on GitHub is **unverified** until the first run there.
+A GitHub Actions workflow runs this strategy. It runs on GitHub since 2026-12-24.
 
 **Required workflow.** This is the merge gate.
 
@@ -530,8 +536,8 @@ The test steps never use `continue-on-error`, `|| true` or any other way of hidi
 steps set to run always. A successful report or cleanup cannot turn a failed test step into a pass. If the report itself
 cannot be produced, the workflow also fails, because the evidence is missing.
 
-**Known-defects workflow.** It uses the same environment and runs only the `known-defect` tag. It is red while the defects
-exist and is not a required check, so it stays visible without blocking or weakening the gate.
+**Known-defects workflow.** It existed while the API had known defects (section 14.1). It used the same environment, ran only the
+`known-defect` tag and was not a required check, so it was visibly red without blocking or weakening the gate.
 
 No credentials are stored in the repository. The container database needs no password, because only
 the API container can reach it.
@@ -553,7 +559,7 @@ The suite is accepted when all of these are true:
 | AC-07 | Three consecutive full runs give the same result, in random order, with test classes in parallel |
 | AC-08 | The suite passes against an empty database without seed data |
 | AC-09 | After a run, no cabins or active bookings created by the suite remain |
-| AC-10 | DEF-01, DEF-02, DEF-04 and DEF-05 have tests that assert the correct result, run outside the required suite, and are visibly red while the defects exist |
+| AC-10 | DEF-01, DEF-02, DEF-04 and DEF-05 have tests that assert the correct result, run outside the required suite and are visibly red while the defects exist, and join the required suite once they are fixed |
 | AC-11 | The suite has no dependency on the API's code, and the API project is unchanged |
 | AC-12 | One documented command runs the required suites, and the Allure report is generated |
 | AC-13 | A deliberately broken test in each required suite makes CI fail. The broken test is then removed |
@@ -689,7 +695,8 @@ Desktop/
 makes "the API is unchanged" harder to show.
 
 With separate repositories, CI needs the API's jar or read access to its code. It builds the
-jar from the `main` branch of the public repository `david-karikari/kakum-lodge`. On 2026-12-24 its source code was identical.
+jar from the `main` branch of the public repository `david-karikari/kakum-lodge`. On 2026-12-24 its source code was identical;
+later that day the defects in section 14.1 were fixed there.
 
 ## 20. Evidence register
 
@@ -726,11 +733,10 @@ the API's behaviour.
 |---|---|---|
 | `409` after a lost database lock race | Cannot be triggered reliably over HTTP | Not tested |
 | `500` uses the `ApiError` structure for every internal error | Seen only for DEF-01 and DEF-02 | Not asserted |
-| The `400` expected for DEF-01, DEF-02 and DEF-05 | Derived from the documentation; today the API returns 500 for the first two and 201 for DEF-05 | Confirm with the API owner |
+| The `400` expected for DEF-01, DEF-02 and DEF-05 | Derived from the documentation | Confirmed: the fixed API returns 400 |
 | Docker environment on a Linux computer | Checked on Windows, and in a Linux container with a Linux folder and another user ID | DK-01 to DK-11 |
 | Postman collection | Not created yet | PM-01 to PM-11 |
-| Field types in history events | The live check covered field presence and nulls. The published schema cannot confirm the types (DEF-04) | CTR-05 checks them explicitly |
-| CI workflows, including report publishing after a failure | Run locally with an emulator only | AC-13, CI-01 to CI-04 |
+| Field types in history events | The live check covered field presence and nulls. The published schema could not confirm the types before DEF-04 was fixed | CTR-05 checks them explicitly |
 | Separate results directory for each suite | Design choice, not tried yet | Verify when the suites exist |
 | Stability of the finished suite | It does not exist yet | AC-07 |
 
@@ -845,7 +851,7 @@ its record.
 
 For IDM-01 and CON-09, the history check is new; the rest was established in Phase 0.
 
-**Known defects**
+**Known defects, before the fix**
 
 | ID | Requests and observed results |
 |---|---|
