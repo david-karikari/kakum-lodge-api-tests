@@ -18,7 +18,9 @@ import io.restassured.specification.RequestSpecification;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -36,6 +38,7 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
     private final ApiTestConfig config = ApiTestConfig.load();
     private final RequestSpecification plain = RequestSpecifications.json(config);
     private final Deque<String> created = new ConcurrentLinkedDeque<>();
+    private final Queue<String> unconfirmed = new ConcurrentLinkedQueue<>();
     private final RequestSpecification recorded;
     private final CabinClient cabins;
     private final BookingClient bookings;
@@ -94,18 +97,26 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
         String problem = context.getRoot().getStore(ExtensionContext.Namespace.create(TestLodge.class))
                 .getOrComputeIfAbsent(CONTRACT_PATH, path -> readinessProblem(), String.class);
         if (!problem.isEmpty()) {
-            throw new IllegalStateException(problem);
+            IllegalStateException notReady = new IllegalStateException(problem);
+            // Every test fails with this message. A stack trace for each would only bury it.
+            notReady.setStackTrace(new StackTraceElement[0]);
+            throw notReady;
         }
     }
 
     /** JUnit keeps the test's own failure as the main one. */
     @Override
     public void afterEach(ExtensionContext context) {
-        List<String> problems = new ArrayList<>();
+        List<String> problems = new ArrayList<>(unconfirmed);
         while (!created.isEmpty()) {
             String url = created.removeFirst();
             try {
                 int status = given().spec(plain).delete(url).statusCode();
+                if (status == 409 && url.contains("/cabins/")) {
+                    // Every booking of a cabin that this test created is this test's own.
+                    problems.add(url + " still had bookings that were not recorded: " + cancelBookingsOf(url));
+                    status = given().spec(plain).delete(url).statusCode();
+                }
                 // 404: the test already deleted it.
                 if (status != 204 && status != 404) {
                     problems.add(url + " returned " + status);
@@ -119,9 +130,26 @@ public final class TestLodge implements BeforeEachCallback, AfterEachCallback {
         }
     }
 
+    /** Finds bookings whose creation was never confirmed, for example because the response was lost. */
+    private List<Object> cancelBookingsOf(String cabinUrl) {
+        BookingClient client = new BookingClient(plain);
+        List<Object> ids = client.listForCabin(cabinUrl.substring(cabinUrl.lastIndexOf('/') + 1)).path("id");
+        ids.forEach(client::cancel);
+        return ids;
+    }
+
     private Response recordCreated(FilterableRequestSpecification request, FilterableResponseSpecification expected,
                                    FilterContext context) {
-        Response response = context.next(request, expected);
+        Response response;
+        try {
+            response = context.next(request, expected);
+        } catch (Exception e) {
+            // A lost booking is found through its cabin. A lost cabin can only be reported.
+            if ("POST".equals(request.getMethod()) && request.getURI().endsWith("/cabins")) {
+                unconfirmed.add("no response, so this cabin may still exist: " + request.<Object>getBody());
+            }
+            throw e;
+        }
         if (response.statusCode() == 201) {
             String url = request.getURI() + "/" + response.path("id");
             // A cabin can only be deleted after its bookings, so bookings go to the front.
